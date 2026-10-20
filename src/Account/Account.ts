@@ -5,7 +5,11 @@ import {
     UpdatedPasswordResponse,
     UpdatedResponse,
 } from '../Response/Types/Account';
-import { AccountAddressRequest, ChangePasswordRequest, UpdateCustomerRequest } from '../Request/Account';
+import {
+    AccountAddressRequest,
+    ChangePasswordRequest,
+    UpdateCustomerRequest,
+} from '../Request/Account';
 import { CustomerAddress } from '../Types/Address';
 import { PaginatedResponse } from '../Response/PaginatedResponse';
 import { OrderDirection } from '../Types/Ordering';
@@ -16,7 +20,7 @@ export class Account extends PrivateClient {
         return await this.makeRequest<UpdatedPasswordResponse>(
             'post',
             '/private/account/customer/changepass',
-            data
+            data,
         );
     };
 
@@ -68,7 +72,6 @@ export class Account extends PrivateClient {
             { accountaddress: [data] } as AccountAddressRequest,
         );
     };
-
 
     updateCustomerAddress = async (
         accountId: string,
