@@ -25,6 +25,7 @@
     "dist"
   ],
   "scripts": {
+    "start": "tsc -p tsconfig.json --watch",
     "build": "tsc -p tsconfig.json",
     "check": "tsc --noEmit -p tsconfig.json",
     "test": "npm run build && node --test",
