@@ -3,4 +3,4 @@ export type Stile = {
     scanner: string;
     scanned: number;
     child: number;
-}
+};

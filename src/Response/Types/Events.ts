@@ -20,9 +20,9 @@ export type EventBase = {
     max_ticket: number;
     valid: boolean;
     archived: boolean;
-}
+};
 
-export type EventResponse = EventBase &  {
+export type EventResponse = EventBase & {
     prebook_start_datetime: Date;
     prebook_end_datetime: Date;
     prebook_fee: Money;
@@ -34,7 +34,7 @@ export type ProductBase = {
     event_id: number;
     product_id: number;
     product_name: string;
-}
+};
 
 export type EventProduct = ProductBase & {
     price: Money;
@@ -59,4 +59,4 @@ export type SingleEventProduct = ProductBase & {
     not_scanned: number;
     total_sold: number;
     event_specific_product: number;
-}
+};

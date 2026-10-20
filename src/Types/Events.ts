@@ -1,4 +1,4 @@
-import { FutureTicketingRequest } from "../Request/FutureTicketingRequest";
+import { FutureTicketingRequest } from '../Request/FutureTicketingRequest';
 
 export interface EventSearchParams extends FutureTicketingRequest {
     start_date?: Date;
@@ -12,8 +12,8 @@ export interface EventSearchParams extends FutureTicketingRequest {
     check_capacity?: number;
     event_id?: number;
     updated_since?: Date;
-    product_category_id?: number[]
-    product_area_id?: number[]
+    product_category_id?: number[];
+    product_area_id?: number[];
     check_venue?: number;
     check_charges?: number;
     check_seating?: number;
@@ -29,21 +29,22 @@ export interface EventSearchParams extends FutureTicketingRequest {
     group_id?: number;
     name?: string;
     name_search?: string;
-    event_category?: number|number[];
-    organiser?: number|number[];
-    artist?: number|number[];
-    venue?: number|number[];
+    event_category?: number | number[];
+    organiser?: number | number[];
+    artist?: number | number[];
+    venue?: number | number[];
     venue_force?: number;
     featured?: number;
     active_product?: number;
     check_registration_date?: number;
-    account_category?: number[]
-    filter_product_type?: number[]
-    limit_product_area_id?: number[]
+    account_category?: number[];
+    filter_product_type?: number[];
+    limit_product_area_id?: number[];
     schedule_event_id?: number;
     seat_reservation_token?: string;
     voucher_code?: string;
     expand?: EventExpandType[];
-};
+}
 
-export type EventExpandType = 'organiser' | 'artist' | 'sponsor' | 'voucher' | 'product_quantity_discount';
+export type EventExpandType =
+    'organiser' | 'artist' | 'sponsor' | 'voucher' | 'product_quantity_discount';
