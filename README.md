@@ -1,6 +1,6 @@
 # Future Ticketing SDK
 
-[![CI](https://github.com/prolificjones82/future-ticketing/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/prolificjones82/future-ticketing/actions/workflows/ci.yml)
+[![CI](https://github.com/prolificjones82/future-ticketing/actions/workflows/ci.yml/badge.svg)](https://github.com/prolificjones82/future-ticketing/actions/workflows/ci.yml)
 
 Future Ticketing TypeScript SDK.
 
