@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+    formatDate,
+    isPaginatedResponse,
+    toEventResponse,
+    toEventSearchBody,
+} from '../dist/Functions.js';
+import { Money } from '../dist/Types/Money.js';
+
+test('formatDate formats supported PHP-style date tokens', () => {
+    const date = new Date(2026, 9, 3, 9, 5);
+
+    assert.equal(formatDate(date, 'Y-m-d'), '2026-10-03');
+    assert.equal(formatDate(date, 'Y-m-d H:i'), '2026-10-03 09:05');
+    assert.equal(formatDate(date, 'd/m/Y'), '03/10/2026');
+});
+
+test('toEventSearchBody formats date params and preserves other params', () => {
+    const params = {
+        start_date: new Date(2026, 9, 1, 9, 5),
+        end_date: new Date(2026, 9, 2, 10, 6),
+        close_sales_date: new Date(2026, 9, 3, 11, 7),
+        schedule_generate_date: new Date(2026, 9, 4, 12, 8),
+        updated_since: new Date(2026, 9, 5, 13, 9),
+        name: 'Example event',
+    };
+
+    assert.deepEqual(toEventSearchBody(params), {
+        ...params,
+        start_date: '2026-10-01',
+        end_date: '2026-10-02',
+        close_sales_date: '2026-10-03',
+        schedule_generate_date: '2026-10-04',
+        updated_since: '2026-10-05 13:09',
+    });
+    assert.deepEqual(toEventSearchBody({ name: 'Example event' }), {
+        name: 'Example event',
+        start_date: undefined,
+        end_date: undefined,
+        close_sales_date: undefined,
+        schedule_generate_date: undefined,
+        updated_since: undefined,
+    });
+});
+
+test('toEventResponse converts event and product money fields', () => {
+    const response = {
+        id: 1,
+        name: 'Example event',
+        discount: '1.50',
+        prebook_fee: 2,
+        product: [
+            {
+                product_id: 2,
+                product_name: 'Adult ticket',
+                price: '20.00',
+                cost: '15.00',
+                vat: '3.00',
+                discount: '0.50',
+            },
+        ],
+    };
+
+    const result = toEventResponse(response);
+
+    assert.equal(result.name, 'Example event');
+    assert.ok(result.discount instanceof Money);
+    assert.equal(result.discount.format(), '£1.50');
+    assert.ok(result.prebook_fee instanceof Money);
+    assert.equal(result.prebook_fee.format(), '£2.00');
+
+    const [product] = result.product;
+    assert.equal(product.product_name, 'Adult ticket');
+    for (const [field, expected] of [
+        ['price', '£20.00'],
+        ['cost', '£15.00'],
+        ['vat', '£3.00'],
+        ['discount', '£0.50'],
+    ]) {
+        assert.ok(product[field] instanceof Money);
+        assert.equal(product[field].format(), expected);
+    }
+});
+
+test('isPaginatedResponse accepts correctly shaped paginated responses', () => {
+    assert.equal(isPaginatedResponse({ data: [], currentpage: 1, limit: 20, total: 0 }), true);
+    assert.equal(
+        isPaginatedResponse({ data: [{ id: 1 }], currentpage: 2, limit: 10, total: 11 }),
+        true,
+    );
+});
+
+test('isPaginatedResponse rejects values with missing or incorrectly typed fields', () => {
+    for (const value of [
+        null,
+        undefined,
+        'response',
+        1,
+        {},
+        { currentpage: 1, limit: 20, total: 0 },
+        { data: {}, currentpage: 1, limit: 20, total: 0 },
+        { data: [], currentpage: '1', limit: 20, total: 0 },
+        { data: [], currentpage: 1, limit: '20', total: 0 },
+        { data: [], currentpage: 1, limit: 20, total: '0' },
+    ]) {
+        assert.equal(isPaginatedResponse(value), false);
+    }
+});
