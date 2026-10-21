@@ -62,4 +62,4 @@ export const isPaginatedResponse = (value: unknown): value is PaginatedResponse<
         'total' in value &&
         typeof value.total === 'number'
     );
-}
+};
