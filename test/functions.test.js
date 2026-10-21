@@ -84,10 +84,7 @@ test('toEventResponse converts event and product money fields', () => {
 });
 
 test('isPaginatedResponse accepts correctly shaped paginated responses', () => {
-    assert.equal(
-        isPaginatedResponse({ data: [], currentpage: 1, limit: 20, total: 0 }),
-        true,
-    );
+    assert.equal(isPaginatedResponse({ data: [], currentpage: 1, limit: 20, total: 0 }), true);
     assert.equal(
         isPaginatedResponse({ data: [{ id: 1 }], currentpage: 2, limit: 10, total: 11 }),
         true,
