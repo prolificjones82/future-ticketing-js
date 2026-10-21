@@ -6,6 +6,40 @@ import { Money } from '../dist/Types/Money.js';
 process.env.FUTURE_TICKETING_BASE_URL = 'https://external.futureticketing.ie';
 process.env.FUTURE_TICKETING_VERSION = 'v1';
 
+class MockFutureTicketingApi {
+    constructor(routes) {
+        this.routes = routes;
+        this.requests = [];
+    }
+
+    fetch = async (url, options) => {
+        const request = {
+            url: String(url),
+            method: options.method.toUpperCase(),
+            body: options.body,
+        };
+        this.requests.push(request);
+
+        const path = new URL(request.url).pathname;
+        const response = this.routes[`${request.method} ${path}`];
+        assert.ok(response, `Unexpected API request: ${request.method} ${path}`);
+
+        return { json: async () => response };
+    };
+}
+
+async function withMockApi(routes, run) {
+    const originalFetch = globalThis.fetch;
+    const api = new MockFutureTicketingApi(routes);
+    globalThis.fetch = api.fetch;
+
+    try {
+        await run(api);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+}
+
 test('event money fields are instantiated as GBP Money values', async () => {
     const events = new Events();
     events.generateAuthHeaders = () => {};
@@ -50,38 +84,45 @@ test('event money fields are instantiated as GBP Money values', async () => {
             },
         ],
     };
-    const originalFetch = globalThis.fetch;
 
-    globalThis.fetch = async () => ({
-        json: async () => ({
-            ok: false,
-            data: [event],
-            currentpage: 1,
-            limit: 20,
-            total: 1,
-        }),
-    });
+    await withMockApi(
+        {
+            'POST /v1/private/event/1/20/start_date': {
+                ok: false,
+                data: [event],
+                currentpage: 1,
+                limit: 20,
+                total: 1,
+            },
+        },
+        async (api) => {
+            const result = await events.listEvents();
+            const [resultEvent] = result.data;
 
-    try {
-        const result = await events.listEvents();
-        const [resultEvent] = result.data;
+            assert.equal(api.requests.length, 1);
+            assert.deepEqual(api.requests[0], {
+                url: 'https://external.futureticketing.ie/v1/private/event/1/20/start_date',
+                method: 'POST',
+                body: undefined,
+            });
+            assert.equal(result.currentpage, 1);
+            assert.equal(result.limit, 20);
+            assert.equal(result.total, 1);
+            assert.ok(resultEvent.discount instanceof Money);
+            assert.equal(resultEvent.discount.format(), '£1.50');
+            assert.ok(resultEvent.prebook_fee instanceof Money);
+            assert.equal(resultEvent.prebook_fee.format(), '£2.00');
 
-        assert.ok(resultEvent.discount instanceof Money);
-        assert.equal(resultEvent.discount.format(), '£1.50');
-        assert.ok(resultEvent.prebook_fee instanceof Money);
-        assert.equal(resultEvent.prebook_fee.format(), '£2.00');
-
-        const [product] = resultEvent.product;
-        for (const value of [product.price, product.cost, product.vat, product.discount]) {
-            assert.ok(value instanceof Money);
-        }
-        assert.equal(product.price.format(), '£20.00');
-        assert.equal(product.cost.format(), '£15.00');
-        assert.equal(product.vat.format(), '£3.00');
-        assert.equal(product.discount.format(), '£0.00');
-    } finally {
-        globalThis.fetch = originalFetch;
-    }
+            const [product] = resultEvent.product;
+            for (const value of [product.price, product.cost, product.vat, product.discount]) {
+                assert.ok(value instanceof Money);
+            }
+            assert.equal(product.price.format(), '£20.00');
+            assert.equal(product.cost.format(), '£15.00');
+            assert.equal(product.vat.format(), '£3.00');
+            assert.equal(product.discount.format(), '£0.00');
+        },
+    );
 });
 
 test('single event discount is instantiated as a GBP Money value', async () => {
@@ -114,49 +155,65 @@ test('single event discount is instantiated as a GBP Money value', async () => {
         event_product: [],
         stile: [],
     };
-    const originalFetch = globalThis.fetch;
 
-    globalThis.fetch = async () => ({
-        json: async () => ({ ok: false, data: response }),
-    });
+    await withMockApi(
+        {
+            'GET /v1/private/event/get/event-1': {
+                ok: false,
+                data: response,
+            },
+        },
+        async (api) => {
+            const result = await events.getEvent('event-1');
 
-    try {
-        const result = await events.getEvent('event-1');
-
-        assert.ok(result.event[0].discount instanceof Money);
-        assert.equal(result.event[0].discount.format(), '£1.50');
-        assert.deepEqual(result.event_product, []);
-        assert.deepEqual(result.stile, []);
-    } finally {
-        globalThis.fetch = originalFetch;
-    }
+            assert.equal(api.requests.length, 1);
+            assert.deepEqual(api.requests[0], {
+                url: 'https://external.futureticketing.ie/v1/private/event/get/event-1',
+                method: 'GET',
+                body: undefined,
+            });
+            assert.ok(result.event[0].discount instanceof Money);
+            assert.equal(result.event[0].discount.format(), '£1.50');
+            assert.deepEqual(result.event_product, []);
+            assert.deepEqual(result.stile, []);
+        },
+    );
 });
 
 test('event search Date params are sent as FT formatted strings', async () => {
     const events = new Events();
     events.generateAuthHeaders = () => {};
-    const originalFetch = globalThis.fetch;
-    let body;
 
-    globalThis.fetch = async (_url, options) => {
-        body = JSON.parse(options.body);
-        return { json: async () => ({ ok: false, data: [], currentpage: 1, limit: 20, total: 0 }) };
-    };
+    await withMockApi(
+        {
+            'POST /v1/private/event/1/20/start_date': {
+                ok: false,
+                data: [],
+                currentpage: 1,
+                limit: 20,
+                total: 0,
+            },
+        },
+        async (api) => {
+            await events.listEvents({
+                start_date: new Date(2026, 9, 1, 9, 5),
+                close_sales_date: new Date(2026, 9, 19, 23, 59),
+                updated_since: new Date(2026, 9, 2, 8, 7),
+                name: 'Example',
+            });
 
-    try {
-        await events.listEvents({
-            start_date: new Date(2026, 9, 1, 9, 5),
-            close_sales_date: new Date(2026, 9, 19, 23, 59),
-            updated_since: new Date(2026, 9, 2, 8, 7),
-            name: 'Example',
-        });
-
-        assert.equal(body.start_date, '2026-10-01');
-        assert.equal(body.close_sales_date, '2026-10-19');
-        assert.equal(body.updated_since, '2026-10-02 08:07');
-        assert.equal(body.end_date, undefined);
-        assert.equal(body.name, 'Example');
-    } finally {
-        globalThis.fetch = originalFetch;
-    }
+            assert.equal(api.requests.length, 1);
+            assert.equal(
+                api.requests[0].url,
+                'https://external.futureticketing.ie/v1/private/event/1/20/start_date',
+            );
+            assert.equal(api.requests[0].method, 'POST');
+            assert.deepEqual(JSON.parse(api.requests[0].body), {
+                start_date: '2026-10-01',
+                close_sales_date: '2026-10-19',
+                updated_since: '2026-10-02 08:07',
+                name: 'Example',
+            });
+        },
+    );
 });
