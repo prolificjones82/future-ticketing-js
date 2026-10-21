@@ -22,6 +22,12 @@ export type EventBase = {
     archived: boolean;
 };
 
+export type EventProductBase = {
+    event_id: number;
+    product_id: number;
+    product_name: string;
+};
+
 export type EventResponse = EventBase & {
     prebook_start_datetime: Date;
     prebook_end_datetime: Date;
@@ -30,13 +36,7 @@ export type EventResponse = EventBase & {
     product: EventProduct[];
 };
 
-export type ProductBase = {
-    event_id: number;
-    product_id: number;
-    product_name: string;
-};
-
-export type EventProduct = ProductBase & {
+export type EventProduct = EventProductBase & {
     price: Money;
     cost: Money;
     vat: Money;
@@ -54,7 +54,7 @@ export type SingleEventResponse = {
     stile: Stile[];
 };
 
-export type SingleEventProduct = ProductBase & {
+export type SingleEventProduct = EventProductBase & {
     scanned: number;
     not_scanned: number;
     total_sold: number;

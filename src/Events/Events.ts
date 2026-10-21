@@ -1,37 +1,10 @@
 import { PrivateClient } from '../Client';
 import { PaginatedResponse } from '../Response/PaginatedResponse';
-import { EventProduct, EventResponse, SingleEventResponse } from '../Response/Types/Events';
-import { EventSearchParams } from '../Types/Events';
+import { EventResponse, SingleEventResponse } from '../Response/Types/Events';
+import { ApiEventResponse, ApiSingleEventResponse, EventSearchParams } from '../Types/Events';
 import { OrderEvent } from '../Types/Ordering';
-import { Money, MoneyAmount } from '../Types/Money';
-
-type ApiEventProduct = Omit<EventProduct, 'price' | 'cost' | 'vat' | 'discount'> & {
-    price: MoneyAmount;
-    cost: MoneyAmount;
-    vat: MoneyAmount;
-    discount: MoneyAmount;
-};
-
-type ApiEventResponse = Omit<EventResponse, 'discount' | 'prebook_fee' | 'product'> & {
-    discount: MoneyAmount;
-    prebook_fee: MoneyAmount;
-    product: ApiEventProduct[];
-};
-
-function toEventResponse(event: ApiEventResponse): EventResponse {
-    return {
-        ...event,
-        discount: new Money(event.discount),
-        prebook_fee: new Money(event.prebook_fee),
-        product: event.product.map((product) => ({
-            ...product,
-            price: new Money(product.price),
-            cost: new Money(product.cost),
-            vat: new Money(product.vat),
-            discount: new Money(product.discount),
-        })),
-    };
-}
+import { Money } from '../Types/Money';
+import { toEventResponse } from '../Functions';
 
 export class Events extends PrivateClient {
     listEvents = async (
@@ -55,6 +28,17 @@ export class Events extends PrivateClient {
 
     getEvent = async (eventId: string): Promise<SingleEventResponse> => {
         this.generateAuthHeaders();
-        return await this.makeRequest<SingleEventResponse>('get', `/private/event/get/${eventId}`);
+        const response = await this.makeRequest<ApiSingleEventResponse>(
+            'get',
+            `/private/event/get/${eventId}`,
+        );
+
+        return {
+            ...response,
+            event: response.event.map((event) => ({
+                ...event,
+                discount: new Money(event.discount),
+            })),
+        };
     };
 }

@@ -83,3 +83,51 @@ test('event money fields are instantiated as GBP Money values', async () => {
         globalThis.fetch = originalFetch;
     }
 });
+
+test('single event discount is instantiated as a GBP Money value', async () => {
+    const events = new Events();
+    events.generateAuthHeaders = () => {};
+
+    const response = {
+        event: [
+            {
+                id: 1,
+                internal_id: null,
+                name: 'Example Event',
+                description: 'An example event',
+                datetime: '2026-10-20 19:00:00',
+                featured: false,
+                discount: '1.50',
+                open_sales_datetime: '2026-10-01 00:00:00',
+                close_sales_datetime: '2026-10-19 23:59:59',
+                close_postage_datetime: '2026-10-18 12:00:00',
+                eticket_content: '',
+                ticket_content: '',
+                allow_eticket: 1,
+                show_date: 1,
+                sales_closed_text: '',
+                max_ticket: 0,
+                valid: true,
+                archived: false,
+            },
+        ],
+        event_product: [],
+        stile: [],
+    };
+    const originalFetch = globalThis.fetch;
+
+    globalThis.fetch = async () => ({
+        json: async () => ({ ok: false, data: response }),
+    });
+
+    try {
+        const result = await events.getEvent('event-1');
+
+        assert.ok(result.event[0].discount instanceof Money);
+        assert.equal(result.event[0].discount.format(), '£1.50');
+        assert.deepEqual(result.event_product, []);
+        assert.deepEqual(result.stile, []);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
