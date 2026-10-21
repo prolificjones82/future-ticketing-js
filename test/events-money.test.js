@@ -131,3 +131,32 @@ test('single event discount is instantiated as a GBP Money value', async () => {
         globalThis.fetch = originalFetch;
     }
 });
+
+test('event search Date params are sent as FT formatted strings', async () => {
+    const events = new Events();
+    events.generateAuthHeaders = () => {};
+    const originalFetch = globalThis.fetch;
+    let body;
+
+    globalThis.fetch = async (_url, options) => {
+        body = JSON.parse(options.body);
+        return { json: async () => ({ ok: false, data: [], currentpage: 1, limit: 20, total: 0 }) };
+    };
+
+    try {
+        await events.listEvents({
+            start_date: new Date(2026, 9, 1, 9, 5),
+            close_sales_date: new Date(2026, 9, 19, 23, 59),
+            updated_since: new Date(2026, 9, 2, 8, 7),
+            name: 'Example',
+        });
+
+        assert.equal(body.start_date, '2026-10-01');
+        assert.equal(body.close_sales_date, '2026-10-19');
+        assert.equal(body.updated_since, '2026-10-02 08:07');
+        assert.equal(body.end_date, undefined);
+        assert.equal(body.name, 'Example');
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});

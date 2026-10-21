@@ -45,7 +45,7 @@ export class Account extends PrivateClient {
         this.generateAuthHeaders();
         return await this.makeRequest<PaginatedResponse<CustomerAddress>>(
             'get',
-            `/private/account/${accountId}/address/${page}/${limit}/${order}`,
+            `/private/account/${accountId}/address/${page}/${limit}/${String(order)}`,
         );
     };
 

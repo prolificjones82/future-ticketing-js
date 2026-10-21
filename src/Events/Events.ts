@@ -1,10 +1,11 @@
 import { PrivateClient } from '../Client';
 import { PaginatedResponse } from '../Response/PaginatedResponse';
 import { EventResponse, SingleEventResponse } from '../Response/Types/Events';
-import { ApiEventResponse, ApiSingleEventResponse, EventSearchParams } from '../Types/Events';
+import { ApiEventResponse, ApiSingleEventResponse } from '../Types/Events';
 import { OrderEvent } from '../Types/Ordering';
 import { Money } from '../Types/Money';
-import { toEventResponse } from '../Functions';
+import { toEventResponse, toEventSearchBody } from '../Functions';
+import { EventSearchParams } from '../Request/Events';
 
 export class Events extends PrivateClient {
     listEvents = async (
@@ -16,8 +17,8 @@ export class Events extends PrivateClient {
         this.generateAuthHeaders();
         const response = await this.makeRequest<PaginatedResponse<ApiEventResponse>>(
             'post',
-            `/private/event/${page}/${limit}/${order}`,
-            data ?? null,
+            `/private/event/${page}/${limit}/${String(order)}`,
+            data ? toEventSearchBody(data) : null,
         );
 
         return {
