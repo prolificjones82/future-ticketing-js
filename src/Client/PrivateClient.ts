@@ -3,22 +3,7 @@ import { FutureTicketingRequest } from '../Request/FutureTicketingRequest';
 import { Client } from './Client';
 import { AuthInterface } from './Interface/AuthInterface';
 import { TokenResponse } from '../Response/Types/TokenResponse';
-import { PaginatedResponse } from '../Response/PaginatedResponse';
-
-function isPaginatedResponse(value: unknown): value is PaginatedResponse<unknown> {
-    return (
-        typeof value === 'object' &&
-        value !== null &&
-        'data' in value &&
-        Array.isArray(value.data) &&
-        'currentpage' in value &&
-        typeof value.currentpage === 'number' &&
-        'limit' in value &&
-        typeof value.limit === 'number' &&
-        'total' in value &&
-        typeof value.total === 'number'
-    );
-}
+import { isPaginatedResponse } from '../Functions';
 
 export abstract class PrivateClient extends Client implements AuthInterface {
     /**
