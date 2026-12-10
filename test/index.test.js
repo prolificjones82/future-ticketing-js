@@ -5,6 +5,7 @@ import {
     Account,
     AccountPublic,
     Events,
+    FutureTicketingError,
     Money,
     PrivateClient,
 } from '@prolificjones82/future-ticketing-js';
@@ -14,7 +15,14 @@ test('the package entry point can be imported by name without a custom loader', 
 });
 
 test('the package entry point exports the public classes', () => {
-    for (const exported of [Account, AccountPublic, Events, Money, PrivateClient]) {
+    for (const exported of [
+        Account,
+        AccountPublic,
+        Events,
+        FutureTicketingError,
+        Money,
+        PrivateClient,
+    ]) {
         assert.equal(typeof exported, 'function');
     }
 });

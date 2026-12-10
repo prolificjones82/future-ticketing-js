@@ -5,6 +5,7 @@ import { AuthInterface } from './Interface/AuthInterface.js';
 import { TokenResponse } from '../Response/Types/TokenResponse.js';
 import { isPaginatedResponse, normalisePagination, pathSegment } from '../Functions.js';
 import { MemoryTokenStore, TokenStore } from './TokenStore.js';
+import { FutureTicketingError } from './FutureTicketingError.js';
 
 /** Shared by every PrivateClient in this process / isolate that has no custom tokenStore */
 const defaultTokenStore = new MemoryTokenStore();
@@ -102,7 +103,8 @@ export abstract class PrivateClient extends Client implements AuthInterface {
 
     /**
      * The API only accepts the keys in the URL path, so any error is rethrown with them
-     * redacted (and without its `cause`), in case the message includes the URL.
+     * redacted (and without its `cause` or body), in case either includes them. API errors stay
+     * FutureTicketingErrors with their status.
      */
     async requestAccessToken(): Promise<TokenResponse> {
         const apiKey = this.getApiKey();
@@ -122,7 +124,9 @@ export abstract class PrivateClient extends Client implements AuthInterface {
                     message = message.split(form).join('[redacted]');
                 }
             }
-            throw new Error(message);
+            throw error instanceof FutureTicketingError
+                ? new FutureTicketingError(message, error.status)
+                : new Error(message);
         }
     }
 

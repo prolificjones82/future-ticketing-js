@@ -1,6 +1,7 @@
 import { FutureTicketingRequest } from '../Request/FutureTicketingRequest.js';
 import { ClientConfig } from './ClientConfig.js';
 import { ConnectionInterface } from './Interface/ConnectionInterface.js';
+import { FutureTicketingError } from './FutureTicketingError.js';
 import { assertTimeZone } from '../Functions.js';
 import { MoneyFormat, resolveMoneyFormat } from '../Types/Money.js';
 
@@ -188,7 +189,7 @@ export abstract class Client implements ConnectionInterface {
      * Parse an API response body, throwing on HTTP errors, non-JSON bodies and `ok: false`
      * @param request Response
      * @returns any
-     * @throws Error
+     * @throws FutureTicketingError
      */
     protected async parseResponse(request: Response): Promise<any> {
         const text = await request.text();
@@ -197,23 +198,29 @@ export abstract class Client implements ConnectionInterface {
         try {
             response = text === '' ? null : JSON.parse(text);
         } catch {
-            if (!request.ok) {
-                throw new Error(`Future Ticketing API request failed (HTTP ${request.status})`);
-            }
-
-            throw new Error(
-                `Future Ticketing API returned a non-JSON response (HTTP ${request.status})`,
+            throw new FutureTicketingError(
+                request.ok
+                    ? `Future Ticketing API returned a non-JSON response (HTTP ${request.status})`
+                    : `Future Ticketing API request failed (HTTP ${request.status})`,
+                request.status,
+                text,
             );
         }
 
         if (!request.ok) {
-            throw new Error(
+            throw new FutureTicketingError(
                 response?.message || `Future Ticketing API request failed (HTTP ${request.status})`,
+                request.status,
+                response,
             );
         }
 
         if (response?.ok === false) {
-            throw new Error(response.message || 'Unknown API Error');
+            throw new FutureTicketingError(
+                response.message || 'Unknown API Error',
+                request.status,
+                response,
+            );
         }
 
         return response;

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `FutureTicketingError`, thrown for API errors (non-2xx status, non-JSON body or `ok: false`).
+  It extends `Error` and adds `status` (the HTTP status) and `body` (the parsed JSON body, or
+  the raw text), so callers can tell e.g. `401`, `404` and `429` apart.
 - `ClientConfig`: clients now accept `baseUrl`, `version`, `apiKey`, `privateKey`,
   `clientUUID`, `headers` and `tokenStore` in the constructor. Any value not given falls
   back to its `FUTURE_TICKETING_*` environment variable, so existing setups keep working.

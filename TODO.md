@@ -48,11 +48,8 @@ check each fix against the live API before relying on it.
       the API version.
 - [x] The token response's `expire` isn't documented, but the live API does send it, so no
       fallback is needed.
-- [ ] Errors use HTTP statuses 400, 401, 402 ("valid but failed"), 404, 429 and 5xx. Error
-      bodies vary: `message`, `error`, `code` or `not_added`. `ok: false` isn't documented,
-      though checking for it does no harm. Throw a `FutureTicketingError` that carries `status`
-      and the parsed body, so callers can tell 401, 404 and 429 apart. Consider retrying 429
-      responses with backoff.
+- [x] API errors throw a `FutureTicketingError` with `status` and the parsed `body`. 429s aren't
+      retried; apps decide what to do.
 
 ### Currency
 

@@ -3,6 +3,7 @@ import { beforeEach, test } from 'node:test';
 import { Account } from '../dist/Account/Account.js';
 import { AccountPublic } from '../dist/Account/AccountPublic.js';
 import { PrivateClient } from '../dist/Client/PrivateClient.js';
+import { FutureTicketingError } from '../dist/Client/FutureTicketingError.js';
 
 process.env.FUTURE_TICKETING_BASE_URL = 'https://external.futureticketing.ie';
 process.env.FUTURE_TICKETING_VERSION = 'v1';
@@ -370,6 +371,74 @@ test('public GET requests are sent without a body, whatever the method case', as
                 calls.map((call) => call.options.body),
                 [undefined, undefined],
             );
+        },
+    );
+});
+
+const login = () => new AccountPublic(null).loginCustomer({ username: 'a', password: 'b' });
+
+test('API errors are FutureTicketingErrors with the status and parsed body', async () => {
+    for (const [response, status, body, message] of [
+        [
+            json({ message: 'Invalid credentials' }, 401),
+            401,
+            { message: 'Invalid credentials' },
+            'Invalid credentials',
+        ],
+        [
+            json({ error: '400', message: 'Order ID is mandatory' }, 400),
+            400,
+            { error: '400', message: 'Order ID is mandatory' },
+            'Order ID is mandatory',
+        ],
+        [json({}, 429), 429, {}, 'Future Ticketing API request failed (HTTP 429)'],
+        [
+            new Response('<html>Bad Gateway</html>', { status: 502 }),
+            502,
+            '<html>Bad Gateway</html>',
+            'Future Ticketing API request failed (HTTP 502)',
+        ],
+        [
+            new Response('<html>oops</html>'),
+            200,
+            '<html>oops</html>',
+            'Future Ticketing API returned a non-JSON response (HTTP 200)',
+        ],
+        [
+            json({ ok: false, message: 'Account locked' }),
+            200,
+            { ok: false, message: 'Account locked' },
+            'Account locked',
+        ],
+    ]) {
+        await withFetch(
+            () => response,
+            async () => {
+                await assert.rejects(login(), (error) => {
+                    assert.ok(error instanceof FutureTicketingError, message);
+                    assert.ok(error instanceof Error);
+                    assert.equal(error.name, 'FutureTicketingError');
+                    assert.equal(error.status, status);
+                    assert.deepEqual(error.body, body);
+                    assert.equal(error.message, message);
+                    return true;
+                });
+            },
+        );
+    }
+});
+
+test('token request API errors keep their status, with the keys redacted', async () => {
+    await withFetch(
+        () => json({ message: 'Unknown key api-key / private-key' }, 401),
+        async () => {
+            await assert.rejects(new Account().changePassword(passwordRequest), (error) => {
+                assert.ok(error instanceof FutureTicketingError);
+                assert.equal(error.status, 401);
+                assert.equal(error.message, 'Unknown key [redacted] / [redacted]');
+                assert.equal(error.body, undefined);
+                return true;
+            });
         },
     );
 });

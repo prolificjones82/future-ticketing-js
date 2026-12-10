@@ -369,18 +369,35 @@ Workers, which always run in UTC.
 
 ### Errors
 
-Every method throws an `Error` when:
+When the API returns an error, methods throw a `FutureTicketingError`. That happens on a
+non-2xx status, a response body that isn't JSON, or a body with `ok: false`. It has:
 
-- the API responds with a non-2xx status (the message is the API's `message`, or the status
-  code);
-- the response body isn't JSON;
-- the response body contains `ok: false`;
-- a required setting is missing from both the config and the environment;
-- an ID, page number, limit or other URL value is invalid (see
-  [IDs and other URL values](#ids-and-other-url-values)).
+- `message`: the API's `message`, or the HTTP status;
+- `status`: the HTTP status, e.g. `401` (no valid API key), `402` (valid request that failed),
+  `404`, `429` (too many requests) or `5xx`;
+- `body`: the parsed JSON body, or the raw text when it isn't JSON.
 
-`Events` methods throw a `RangeError` before sending a request when the time zone, currency or
-locale isn't valid.
+```ts
+import { FutureTicketingError } from '@prolificjones82/future-ticketing-js';
+
+try {
+    await account.getCustomerAddress('10', '11');
+} catch (error) {
+    if (error instanceof FutureTicketingError && error.status === 404) {
+        // not found
+    }
+    throw error;
+}
+```
+
+The SDK doesn't retry failed requests, including `429`s. Errors from the access token request
+have the API key and private key removed from the message, and carry no `body`.
+
+Methods throw a plain `Error` before sending a request when a required setting is missing from
+both the config and the environment, or when an ID, page number, limit or other URL value is
+invalid (see [IDs and other URL values](#ids-and-other-url-values)). `Events` methods throw a
+`RangeError` when the time zone, currency or locale isn't valid. Network failures are thrown as
+`fetch` reports them.
 
 ### Known issues
 
