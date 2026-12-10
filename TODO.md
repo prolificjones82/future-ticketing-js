@@ -66,7 +66,7 @@ check each fix against the live API before relying on it.
       (`/oauth/token/{apiKey}/{privateKey}`); the API offers no alternative. The SDK encodes them
       and redacts them from token request errors. Consuming apps must not log outgoing request
       URLs.
-- [x] GitHub Actions in `.github/workflows/ci.yml` are pinned to commit SHAs (v4.4.0), and
+- [x] GitHub Actions in `.github/workflows/ci.yml` are pinned to commit SHAs (v7), and
       Dependabot (`.github/dependabot.yml`) opens a PR weekly when a new release is out.
 
 ## Bugs and rough edges
