@@ -5,6 +5,7 @@ import { Money } from '../dist/Types/Money.js';
 
 process.env.FUTURE_TICKETING_BASE_URL = 'https://external.futureticketing.ie';
 process.env.FUTURE_TICKETING_VERSION = 'v1';
+process.env.FUTURE_TICKETING_TIMEZONE = 'Europe/Dublin';
 
 class MockFutureTicketingApi {
     constructor(routes) {
@@ -193,9 +194,10 @@ test('event search Date params are sent as FT formatted strings', async () => {
         },
         async (api) => {
             await events.listEvents({
-                start_date: new Date(2026, 9, 1, 9, 5),
-                close_sales_date: new Date(2026, 9, 19, 23, 59),
-                updated_since: new Date(2026, 9, 2, 8, 7),
+                // UTC instants; Irish summer time is UTC+1
+                start_date: new Date(Date.UTC(2026, 9, 1, 8, 5)),
+                close_sales_date: new Date(Date.UTC(2026, 9, 19, 22, 59)),
+                updated_since: new Date(Date.UTC(2026, 9, 2, 7, 7)),
                 name: 'Example',
             });
 
