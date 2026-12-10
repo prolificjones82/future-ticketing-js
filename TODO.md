@@ -28,10 +28,9 @@ check each fix against the live API before relying on it.
 
 ### Events
 
-- [ ] `getEvent` calls `GET /private/event/get/{id}`, which isn't in the docs. The
-      `{ event, event_product, stile }` shape it expects belongs to the documented
-      `GET /private/event/entry/{id}` (an event's scanning and entry figures). Find out which
-      endpoint was intended, then rename the method or change its path.
+- [x] `getEvent` calls `GET /private/event/get/{id}`. It isn't in the docs, but it exists and
+      returns the same `{ event, event_product, stile }` shape as the documented
+      `GET /private/event/entry/{id}`, so it stays as it is.
 - [ ] The search date formats are the wrong way round. The docs list `start_date`, `end_date`
       and `close_sales_date` as date-times (their sample sends `Y-m-d H:i`), and
       `updated_since` as a date (`YYYY-MM-DD`). `toEventSearchBody` sends the first three as
