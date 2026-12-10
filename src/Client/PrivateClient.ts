@@ -68,7 +68,8 @@ export abstract class PrivateClient extends Client implements AuthInterface {
 
     async getAccessToken(): Promise<string | null> {
         const store = this.getTokenStore();
-        const key = `${TOKEN_SESSION_KEY}:${this.getApiKey()}`;
+        // Include the base URL so the same API key against e.g. staging and live gets separate tokens
+        const key = `${TOKEN_SESSION_KEY}:${this.getBaseUrl()}:${this.getApiKey()}`;
         const cached = await store.get(key);
 
         // A missing or unparseable expiry (NaN) is treated as expired

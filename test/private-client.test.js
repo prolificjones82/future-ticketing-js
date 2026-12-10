@@ -10,6 +10,7 @@ process.env.FUTURE_TICKETING_API_KEY = 'api-key';
 process.env.FUTURE_TICKETING_PRIVATE_KEY = 'private-key';
 process.env.FUTURE_TICKETING_CLIENT_UUID = 'client-uuid';
 
+const TOKEN_KEY = 'ftToken:https://external.futureticketing.ie:api-key';
 const TOKEN_PATH = '/v1/oauth/token/api-key/private-key';
 const PASSWORD_PATH = '/v1/private/account/customer/changepass';
 const passwordRequest = {
@@ -99,7 +100,7 @@ test('a valid cached access token is reused instead of requesting a new one', as
 
 test('a token expiring later today is still treated as valid', async () => {
     const tokenStore = new RecordingTokenStore({
-        'ftToken:api-key': { token: 'cached-token', expiresAt: Date.now() + 60 * 1000 },
+        [TOKEN_KEY]: { token: 'cached-token', expiresAt: Date.now() + 60 * 1000 },
     });
 
     await withFetch(
@@ -113,7 +114,7 @@ test('a token expiring later today is still treated as valid', async () => {
 
 test('an expired cached token is replaced with a new one', async () => {
     const tokenStore = new RecordingTokenStore({
-        'ftToken:api-key': { token: 'old-token', expiresAt: Date.now() - 1000 },
+        [TOKEN_KEY]: { token: 'old-token', expiresAt: Date.now() - 1000 },
     });
     const expire = futureExpiry();
 
@@ -125,7 +126,7 @@ test('an expired cached token is replaced with a new one', async () => {
             assert.equal(calls[0].path, TOKEN_PATH);
             assert.deepEqual(tokenStore.sets, [
                 {
-                    key: 'ftToken:api-key',
+                    key: TOKEN_KEY,
                     token: { token: 'new-token', expiresAt: new Date(expire).getTime() },
                 },
             ]);
@@ -165,6 +166,23 @@ test('the in-memory cache is kept separately for each API key', async () => {
             assert.equal(
                 await new Account({ apiKey: 'other-key' }).getAccessToken(),
                 'token-for-other-key',
+            );
+            assert.equal(calls.length, 2);
+        },
+    );
+});
+
+test('the in-memory cache is kept separately for each base URL', async () => {
+    await withFetch(
+        ({ url }) => json({ token: `token-for-${url.host}`, expire: futureExpiry() }),
+        async (calls) => {
+            assert.equal(
+                await new Account().getAccessToken(),
+                'token-for-external.futureticketing.ie',
+            );
+            assert.equal(
+                await new Account({ baseUrl: 'https://staging.example.test' }).getAccessToken(),
+                'token-for-staging.example.test',
             );
             assert.equal(calls.length, 2);
         },
@@ -281,7 +299,7 @@ test('a 2xx response with ok: false throws with the API message', async () => {
 
 test('private client applies the same error handling', async () => {
     const tokenStore = new RecordingTokenStore({
-        'ftToken:api-key': { token: 'cached-token', expiresAt: Date.now() + 60 * 60 * 1000 },
+        [TOKEN_KEY]: { token: 'cached-token', expiresAt: Date.now() + 60 * 60 * 1000 },
     });
 
     await withFetch(

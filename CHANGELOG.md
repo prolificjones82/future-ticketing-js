@@ -72,6 +72,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   server's local time zone, so results no longer differ between servers (e.g. Cloudflare Workers
   run in UTC).
 
+- Cached access tokens are now kept separately for each base URL as well as each API key
+  (store key `ftToken:<baseUrl>:<apiKey>`), so the same API key used against staging and live
+  no longer shares a token. A custom `tokenStore` (e.g. Workers KV) will request one new token
+  after upgrading, because the old key is no longer read.
 - `AccountPublic` methods no longer add `client_uuid` to the request object you pass in. They
   send a copy with it filled in instead.
 - Public client `GET` requests (`Client.makeRequest`) no longer send a request body, in any
