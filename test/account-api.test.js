@@ -110,10 +110,11 @@ test('Account methods send expected API requests', async () => {
             body: { accountaddress: [accountAddress] },
         },
         {
-            call: () => account.updateCustomerAddress('account-1', 'address-1'),
-            method: 'get',
+            call: () => account.updateCustomerAddress('account-1', 'address-1', accountAddress),
+            method: 'put',
             path: 'private/account/account-1/address/update/address-1',
             response: { updated: 'address', id: 5 },
+            body: accountAddress,
         },
     ];
 

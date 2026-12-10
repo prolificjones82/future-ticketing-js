@@ -55,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Breaking:** `updateCustomerAddress(accountId, addressId, address)` now takes the address and
+  sends it with a `PUT` request. Previously it sent a `GET` with no address data.
+
 - **Breaking:** event date fields (`datetime`, `open_sales_datetime`, `close_sales_datetime`,
   `close_postage_datetime`, `prebook_start_datetime`, `prebook_end_datetime`,
   `prebook_expiry_datetime`) and `stile[].group_date` are now real `Date` objects, converted

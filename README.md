@@ -271,7 +271,7 @@ interface TokenStore {
 | `listCustomerAddresses(accountId, page = 1, limit = 20, order = 'asc')` | `GET /private/account/{accountId}/address/{page}/{limit}/{order}` |
 | `getCustomerAddress(accountId, addressId)`                              | `GET /private/account/{accountId}/address/get/{addressId}`        |
 | `addCustomerAddress(accountId, address)`                                | `PUT /private/account/{accountId}/address/add`                    |
-| `updateCustomerAddress(accountId, addressId)`                           | `GET /private/account/{accountId}/address/update/{addressId}`     |
+| `updateCustomerAddress(accountId, addressId, address)`                  | `PUT /private/account/{accountId}/address/update/{addressId}`     |
 
 ### `Events`
 
@@ -326,10 +326,6 @@ Every method throws an `Error` when:
 - the response body isn't JSON;
 - the response body contains `ok: false`;
 - a required setting is missing from both the config and the environment.
-
-## Known limitations
-
-- `updateCustomerAddress` currently sends no address data.
 
 ## Development
 
