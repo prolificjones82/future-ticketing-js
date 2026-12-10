@@ -6,9 +6,10 @@ check changes against the live API before relying on them.
 
 ## Release
 
-- [ ] Release the 20+ commits on `develop` since `1.0.0-alpha.2` as `1.0.0-alpha.3`. They
-      include breaking changes: the `Account` request and response types, the event search date
-      formats and `FutureTicketingError`.
+- [ ] npm's `latest` dist-tag still points to `1.0.0-alpha.1`, so a plain
+      `npm install @prolificjones82/future-ticketing-js` installs alpha.1. Either move it to the
+      newest alpha (`npm dist-tag add @prolificjones82/future-ticketing-js@<version> latest`) or
+      leave it until the first stable release and tell users to install `@alpha`.
 
 ## Events
 
@@ -22,6 +23,10 @@ check changes against the live API before relying on them.
 - [ ] The docs list `datetime`, `open_sales_datetime`, `close_sales_datetime` and
       `close_postage_datetime` as required. Once the live API confirms they're always set,
       tighten them from `Date | null` to `Date`. The `prebook_*` fields aren't documented.
+
+- [ ] ID parameters are inconsistent: the newer `Account`, `Events` and order methods take
+      `number | string`, but the older ones (`updateCustomerAccount`, the address methods,
+      `getEvent`) only take `string`. Widen them to `number | string`.
 
 ## Orders
 
