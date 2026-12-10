@@ -11,51 +11,48 @@ import {
     RegisterCustomerRequest,
     ResetPasswordRequest,
 } from '../Request/Account.js';
+import { FutureTicketingPublicRequest } from '../Request/FutureTicketingRequest.js';
 
 export class AccountPublic extends Client {
-    loginCustomer = async (data: LoginCustomerRequest): Promise<TokenResponse> => {
-        if (!data.client_uuid) {
-            data.client_uuid = this.getClientUUID();
-        }
+    /**
+     * Copy the request, filling in `client_uuid` from config when the caller didn't supply one,
+     * so the caller's object isn't modified
+     */
+    private withClientUUID<T extends FutureTicketingPublicRequest>(data: T): T {
+        return { ...data, client_uuid: data.client_uuid || this.getClientUUID() };
+    }
 
-        return await this.makeRequest<TokenResponse>('post', '/public/login/customer', data);
+    loginCustomer = async (data: LoginCustomerRequest): Promise<TokenResponse> => {
+        return await this.makeRequest<TokenResponse>(
+            'post',
+            '/public/login/customer',
+            this.withClientUUID(data),
+        );
     };
 
     registerCustomer = async (data: RegisterCustomerRequest): Promise<RegisterCustomerResponse> => {
-        if (!data.client_uuid) {
-            data.client_uuid = this.getClientUUID();
-        }
-
         return await this.makeRequest<RegisterCustomerResponse>(
             'post',
             '/public/login/customer/create',
-            data,
+            this.withClientUUID(data),
         );
     };
 
     forgottenPassword = async (
         data: ForgottenPasswordRequest,
     ): Promise<ForgottenPasswordResponse> => {
-        if (!data.client_uuid) {
-            data.client_uuid = this.getClientUUID();
-        }
-
         return await this.makeRequest<ForgottenPasswordResponse>(
             'post',
             '/public/login/customer/forgotpass',
-            data,
+            this.withClientUUID(data),
         );
     };
 
     resetPassword = async (data: ResetPasswordRequest): Promise<ResetPasswordResponse> => {
-        if (!data.client_uuid) {
-            data.client_uuid = this.getClientUUID();
-        }
-
         return await this.makeRequest<ResetPasswordResponse>(
             'post',
             '/public/login/customer/resetpass',
-            data,
+            this.withClientUUID(data),
         );
     };
 }

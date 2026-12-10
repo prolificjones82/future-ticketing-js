@@ -247,3 +247,18 @@ test('Account methods reject non-numeric IDs without calling the API', async () 
         assert.equal(calls.length, 0);
     });
 });
+
+test('AccountPublic methods do not modify the caller request object', async () => {
+    const client = new AccountPublic();
+    const methods = ['loginCustomer', 'registerCustomer', 'forgottenPassword', 'resetPassword'];
+
+    for (const methodName of methods) {
+        const input = { username: 'person@example.test' };
+
+        await withFetchResponse({ ok: true }, async (calls) => {
+            await client[methodName](input);
+            assert.deepEqual(input, { username: 'person@example.test' }, methodName);
+            assert.equal(JSON.parse(calls[0].options.body).client_uuid, 'client-uuid');
+        });
+    }
+});

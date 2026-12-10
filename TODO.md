@@ -37,8 +37,8 @@
 
 - [x] `Client.makeRequest` (used by `AccountPublic`) no longer sends a body on GET requests
       (any method case), which made `fetch` throw.
-- [ ] `AccountPublic` methods mutate the caller's request object by adding `client_uuid`. Copy it
-      instead.
+- [x] `AccountPublic` methods no longer mutate the caller's request object; `client_uuid` is
+      added to a copy.
 - [ ] `OrderEvent` is `keyof EventSearchParams`, so `listEvents` can be ordered by filter names
       like `voucher_code`. Replace it with the API's real sort fields.
 - [ ] The token cache is keyed by API key only, so the same key against two base URLs (e.g.

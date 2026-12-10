@@ -72,6 +72,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   server's local time zone, so results no longer differ between servers (e.g. Cloudflare Workers
   run in UTC).
 
+- `AccountPublic` methods no longer add `client_uuid` to the request object you pass in. They
+  send a copy with it filled in instead.
 - Public client `GET` requests (`Client.makeRequest`) no longer send a request body, in any
   method case. `fetch` throws when a `GET` request has a body.
 - The built package can now be imported in plain Node.js and other runtimes that load ES modules
