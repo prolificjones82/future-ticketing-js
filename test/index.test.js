@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import * as futureTicketing from '@prolificjones82/future-ticketing';
+import * as futureTicketing from '@prolificjones82/future-ticketing-js';
 import {
     Account,
     AccountPublic,
     Events,
     Money,
     PrivateClient,
-} from '@prolificjones82/future-ticketing';
+} from '@prolificjones82/future-ticketing-js';
 
 test('the package entry point can be imported by name without a custom loader', () => {
     assert.equal(typeof futureTicketing, 'object');
