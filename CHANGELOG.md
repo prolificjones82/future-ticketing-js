@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Package keywords describe what the SDK covers, using hyphenated forms
+  (`future-ticketing`, `api-client`) in place of the spaced ones.
+
 ## [1.0.0-alpha.4] - 2026-12-10
 
 ### Added

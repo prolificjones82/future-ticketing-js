@@ -11,9 +11,19 @@
         "url": "git+https://github.com/prolificjones82/future-ticketing-js.git"
     },
     "keywords": [
+        "future-ticketing",
+        "futureticketing",
         "ticketing",
-        "future ticketing",
-        "api client"
+        "tickets",
+        "event-ticketing",
+        "events",
+        "box-office",
+        "orders",
+        "api-client",
+        "sdk",
+        "rest-api",
+        "typescript",
+        "esm"
     ],
     "license": "GPL-3.0-or-later",
     "author": "Lee Jones <mail@leejones.me.uk>",
