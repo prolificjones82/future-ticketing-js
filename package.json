@@ -10,6 +10,11 @@
         "type": "git",
         "url": "git+https://github.com/prolificjones82/future-ticketing-js.git"
     },
+    "keywords": [
+        "ticketing",
+        "future ticketing",
+        "api client"
+    ],
     "license": "GPL-3.0-or-later",
     "author": "Lee Jones <mail@leejones.me.uk>",
     "type": "module",

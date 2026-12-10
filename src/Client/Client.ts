@@ -1,6 +1,7 @@
 import { FutureTicketingRequest } from '../Request/FutureTicketingRequest.js';
 import { ClientConfig } from './ClientConfig.js';
 import { ConnectionInterface } from './Interface/ConnectionInterface.js';
+import { assertTimeZone } from '../Functions.js';
 
 type ConfigKey = Exclude<keyof ClientConfig, 'headers' | 'tokenStore'>;
 
@@ -10,6 +11,7 @@ const ENV_NAMES: Record<ConfigKey, string> = {
     apiKey: 'FUTURE_TICKETING_API_KEY',
     privateKey: 'FUTURE_TICKETING_PRIVATE_KEY',
     clientUUID: 'FUTURE_TICKETING_CLIENT_UUID',
+    timeZone: 'FUTURE_TICKETING_TIMEZONE',
 };
 
 export abstract class Client implements ConnectionInterface {
@@ -71,6 +73,17 @@ export abstract class Client implements ConnectionInterface {
      */
     getVersion(): string {
         return this.version;
+    }
+
+    /**
+     * Get the IANA time zone the API's date-times are in (set in the Future Ticketing dashboard)
+     * @returns string
+     * @throws Error when missing, RangeError when not a recognised time zone
+     */
+    getTimeZone(): string {
+        const timeZone = this.requireConfig('timeZone');
+        assertTimeZone(timeZone);
+        return timeZone;
     }
 
     /**

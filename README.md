@@ -22,15 +22,16 @@ npm install @prolificjones82/future-ticketing-js
 Settings can be passed to any client's constructor, or read from environment variables. A
 value passed to the constructor takes precedence over its environment variable.
 
-| Option       | Environment variable           | Needed by                                     |
-| ------------ | ------------------------------ | --------------------------------------------- |
-| `baseUrl`    | `FUTURE_TICKETING_BASE_URL`    | All clients                                   |
-| `version`    | `FUTURE_TICKETING_VERSION`     | All clients (e.g. `v1`)                       |
-| `apiKey`     | `FUTURE_TICKETING_API_KEY`     | `Account`, `Events`                           |
-| `privateKey` | `FUTURE_TICKETING_PRIVATE_KEY` | `Account`, `Events`                           |
-| `clientUUID` | `FUTURE_TICKETING_CLIENT_UUID` | `AccountPublic` (unless sent per request)     |
-| `headers`    | —                              | Optional extra headers for every request      |
-| `tokenStore` | —                              | Optional; see [Token caching](#token-caching) |
+| Option       | Environment variable           | Needed by                                                   |
+| ------------ | ------------------------------ | ----------------------------------------------------------- |
+| `baseUrl`    | `FUTURE_TICKETING_BASE_URL`    | All clients                                                 |
+| `version`    | `FUTURE_TICKETING_VERSION`     | All clients (e.g. `v1`)                                     |
+| `apiKey`     | `FUTURE_TICKETING_API_KEY`     | `Account`, `Events`                                         |
+| `privateKey` | `FUTURE_TICKETING_PRIVATE_KEY` | `Account`, `Events`                                         |
+| `clientUUID` | `FUTURE_TICKETING_CLIENT_UUID` | `AccountPublic` (unless sent per request)                   |
+| `headers`    | —                              | Optional extra headers for every request                    |
+| `tokenStore` | —                              | Optional; see [Token caching](#token-caching)               |
+| `timeZone`   | `FUTURE_TICKETING_TIMEZONE`    | `Events`; see [Dates and time zones](#dates-and-time-zones) |
 
 Environment variables are read from `process.env`. On runtimes where that isn't populated
 (such as Cloudflare Workers without `nodejs_compat`), pass the values to the constructor.
@@ -93,6 +94,7 @@ const config = (): ClientConfig => ({
     apiKey: env.FUTURE_TICKETING_API_KEY,
     privateKey: env.FUTURE_TICKETING_PRIVATE_KEY,
     clientUUID: env.FUTURE_TICKETING_CLIENT_UUID,
+    timeZone: env.FUTURE_TICKETING_TIMEZONE,
 });
 
 export const events = () => new Events(config());
@@ -269,7 +271,7 @@ interface TokenStore {
 | `listCustomerAddresses(accountId, page = 1, limit = 20, order = 'asc')` | `GET /private/account/{accountId}/address/{page}/{limit}/{order}` |
 | `getCustomerAddress(accountId, addressId)`                              | `GET /private/account/{accountId}/address/get/{addressId}`        |
 | `addCustomerAddress(accountId, address)`                                | `PUT /private/account/{accountId}/address/add`                    |
-| `updateCustomerAddress(accountId, addressId)`                           | `GET /private/account/{accountId}/address/update/{addressId}`     |
+| `updateCustomerAddress(accountId, addressId, address)`                  | `PUT /private/account/{accountId}/address/update/{addressId}`     |
 
 ### `Events`
 
@@ -279,7 +281,7 @@ interface TokenStore {
 | `getEvent(eventId)`                                               | `GET /private/event/get/{eventId}`           |
 
 `Date` values in the `listEvents` search (e.g. `start_date`, `updated_since`) are converted to
-the API's date formats for you.
+the API's date formats for you, in the API's time zone (see below).
 
 ### Responses
 
@@ -288,6 +290,32 @@ the API's date formats for you.
 - Monetary fields on events and products (`discount`, `prebook_fee`, `price`, `cost`, `vat`)
   are `Money` instances: use `.amount` for the number or `.format()` for a GBP string such as
   `£1.50`.
+
+### Dates and time zones
+
+The API sends date-times without a time zone, e.g. `"2026-10-20 19:00:00"`. They're in the
+time zone set for your account in the Future Ticketing dashboard, so you must tell the SDK which
+zone that is. There's no default, because a wrong guess would silently shift every date.
+
+Set `FUTURE_TICKETING_TIMEZONE` (or the `timeZone` option) to the dashboard's zone as an IANA
+name:
+
+```sh
+FUTURE_TICKETING_TIMEZONE=Europe/Dublin
+```
+
+The SDK then reads response date-times as local time in that zone, and formats `Date`s for
+searches in it too. The results are the same wherever your code runs, including on Cloudflare
+Workers, which always run in UTC.
+
+- `Events` methods throw before sending any request if the zone is missing or isn't a
+  recognised IANA name. Clients that don't deal with dates, such as `AccountPublic`, don't need
+  it.
+- Event date fields (`datetime`, `open_sales_datetime`, `close_sales_datetime`,
+  `close_postage_datetime`, `prebook_*_datetime`) and `stile[].group_date` are `Date` objects,
+  or `null` when the API sends no usable date (empty or `0000-00-00`).
+- To display a date in the venue's local time, format it with the same zone:
+  `event.datetime?.toLocaleString('en-IE', { timeZone: env.FUTURE_TICKETING_TIMEZONE })`.
 
 ### Errors
 
@@ -298,13 +326,6 @@ Every method throws an `Error` when:
 - the response body isn't JSON;
 - the response body contains `ok: false`;
 - a required setting is missing from both the config and the environment.
-
-## Known limitations
-
-- `updateCustomerAddress` currently sends no address data.
-- Date and time fields in responses (e.g. `datetime`) are typed as `Date` but are returned as
-  the API's strings.
-- `Date` values in searches are formatted using the server's local time zone.
 
 ## Development
 

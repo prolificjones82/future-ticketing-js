@@ -76,11 +76,13 @@ export class Account extends PrivateClient {
     updateCustomerAddress = async (
         accountId: string,
         addressId: string,
+        data: CustomerAddress,
     ): Promise<UpdatedResponse> => {
         await this.generateAuthHeaders();
         return await this.makeRequest<UpdatedResponse>(
-            'get',
+            'put',
             `private/account/${accountId}/address/update/${addressId}`,
+            data,
         );
     };
 }

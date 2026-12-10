@@ -1,17 +1,18 @@
 import { Stile } from '../../Types/Stile.js';
 import type { Money } from '../../Types/Money.js';
 
+/** Date fields are null when the API sends no usable date (empty or 0000-00-00) */
 export type EventBase = {
     id: number;
     internal_id: number | null;
     name: string;
     description: string;
-    datetime: Date;
+    datetime: Date | null;
     featured: boolean;
     discount: Money;
-    open_sales_datetime: Date;
-    close_sales_datetime: Date;
-    close_postage_datetime: Date;
+    open_sales_datetime: Date | null;
+    close_sales_datetime: Date | null;
+    close_postage_datetime: Date | null;
     eticket_content: string;
     ticket_content: string;
     allow_eticket: number;
@@ -29,10 +30,10 @@ export type EventProductBase = {
 };
 
 export type EventResponse = EventBase & {
-    prebook_start_datetime: Date;
-    prebook_end_datetime: Date;
+    prebook_start_datetime: Date | null;
+    prebook_end_datetime: Date | null;
     prebook_fee: Money;
-    prebook_expiry_datetime: Date;
+    prebook_expiry_datetime: Date | null;
     product: EventProduct[];
 };
 

@@ -1,5 +1,6 @@
 export type Stile = {
-    group_date: Date;
+    /** null when the API sends no usable date */
+    group_date: Date | null;
     scanner: string;
     scanned: number;
     child: number;

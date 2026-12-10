@@ -17,6 +17,12 @@ export type ClientConfig = {
     clientUUID?: string;
     /** Extra headers sent with every request */
     headers?: HeadersInit;
+    /**
+     * FUTURE_TICKETING_TIMEZONE. IANA time zone the API's date-times are in, as set in the
+     * Future Ticketing dashboard (e.g. "Europe/Dublin"). No default. Used to turn response date
+     * strings into Dates and to format Dates sent in searches.
+     */
+    timeZone?: string;
     /** Where access tokens are cached. Defaults to a process-wide in-memory store. */
     tokenStore?: TokenStore;
 };

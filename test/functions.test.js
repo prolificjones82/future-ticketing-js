@@ -9,24 +9,24 @@ import {
 import { Money } from '../dist/Types/Money.js';
 
 test('formatDate formats supported PHP-style date tokens', () => {
-    const date = new Date(2026, 9, 3, 9, 5);
+    const date = new Date(Date.UTC(2026, 9, 3, 9, 5));
 
-    assert.equal(formatDate(date, 'Y-m-d'), '2026-10-03');
-    assert.equal(formatDate(date, 'Y-m-d H:i'), '2026-10-03 09:05');
-    assert.equal(formatDate(date, 'd/m/Y'), '03/10/2026');
+    assert.equal(formatDate(date, 'Y-m-d', 'UTC'), '2026-10-03');
+    assert.equal(formatDate(date, 'Y-m-d H:i', 'UTC'), '2026-10-03 09:05');
+    assert.equal(formatDate(date, 'd/m/Y', 'UTC'), '03/10/2026');
 });
 
 test('toEventSearchBody formats date params and preserves other params', () => {
     const params = {
-        start_date: new Date(2026, 9, 1, 9, 5),
-        end_date: new Date(2026, 9, 2, 10, 6),
-        close_sales_date: new Date(2026, 9, 3, 11, 7),
-        schedule_generate_date: new Date(2026, 9, 4, 12, 8),
-        updated_since: new Date(2026, 9, 5, 13, 9),
+        start_date: new Date(Date.UTC(2026, 9, 1, 9, 5)),
+        end_date: new Date(Date.UTC(2026, 9, 2, 10, 6)),
+        close_sales_date: new Date(Date.UTC(2026, 9, 3, 11, 7)),
+        schedule_generate_date: new Date(Date.UTC(2026, 9, 4, 12, 8)),
+        updated_since: new Date(Date.UTC(2026, 9, 5, 13, 9)),
         name: 'Example event',
     };
 
-    assert.deepEqual(toEventSearchBody(params), {
+    assert.deepEqual(toEventSearchBody(params, 'UTC'), {
         ...params,
         start_date: '2026-10-01',
         end_date: '2026-10-02',
@@ -34,7 +34,7 @@ test('toEventSearchBody formats date params and preserves other params', () => {
         schedule_generate_date: '2026-10-04',
         updated_since: '2026-10-05 13:09',
     });
-    assert.deepEqual(toEventSearchBody({ name: 'Example event' }), {
+    assert.deepEqual(toEventSearchBody({ name: 'Example event' }, 'UTC'), {
         name: 'Example event',
         start_date: undefined,
         end_date: undefined,
@@ -62,7 +62,7 @@ test('toEventResponse converts event and product money fields', () => {
         ],
     };
 
-    const result = toEventResponse(response);
+    const result = toEventResponse(response, 'Europe/Dublin');
 
     assert.equal(result.name, 'Example event');
     assert.ok(result.discount instanceof Money);

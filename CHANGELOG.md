@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `TokenStore` interface and `MemoryTokenStore` for caching API access tokens. Pass a custom
   `tokenStore` (e.g. backed by Workers KV) to share one token across server instances.
 - `PrivateClient.clearTokenCache()` to clear the default in-memory token cache.
+- `timeZone` config option / `FUTURE_TICKETING_TIMEZONE` environment variable: the IANA time
+  zone set in the Future Ticketing dashboard, which the API's date-times are in. It has no
+  default and is required by `Events`, whose methods throw before sending a request if it's
+  missing or invalid.
 - Declaration maps and source maps, with `src/` included in the package so editors can jump to
   the TypeScript source.
 - `prepare` script, so the package is built when installed from a Git repository.
@@ -50,6 +54,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   aren't stored in `sessionStorage`.
 
 ### Fixed
+
+- **Breaking:** `updateCustomerAddress(accountId, addressId, address)` now takes the address and
+  sends it with a `PUT` request. Previously it sent a `GET` with no address data.
+
+- **Breaking:** event date fields (`datetime`, `open_sales_datetime`, `close_sales_datetime`,
+  `close_postage_datetime`, `prebook_start_datetime`, `prebook_end_datetime`,
+  `prebook_expiry_datetime`) and `stile[].group_date` are now real `Date` objects, converted
+  from the API's strings in the configured time zone. They were typed as `Date` but were
+  actually strings. They are now typed `Date | null`, and are `null` for empty or `0000-00-00`
+  values.
+- `Date` values in event searches are now formatted in the configured time zone instead of the
+  server's local time zone, so results no longer differ between servers (e.g. Cloudflare Workers
+  run in UTC).
 
 - The built package can now be imported in plain Node.js and other runtimes that load ES modules
   directly (e.g. Vite's SSR dev server). Previously `dist/` contained extensionless and
