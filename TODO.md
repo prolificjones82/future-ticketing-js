@@ -39,11 +39,17 @@ check changes against the live API before relying on them.
 - [ ] Add Event Registration (`POST /private/event/registration_page`), which reads waitlist /
       registration records. Events is read-only: don't add the event write endpoints (add,
       update, archive, disable, enable, add product).
+- [ ] `FUTURE_TICKETING_PUBLIC_KEY` in `.env` is unused because its endpoints aren't implemented.
+      The API docs only mention the public key in their introduction, as the key for calling the
+      public API from a browser (CORS). Add `GET /public/event/{key}/{page}/{limit}/{order}` (and
+      maybe `POST /public/login/user/{key}`) to `AccountPublic` or a new public class, sending
+      the public key, read from `ClientConfig` with the env var as fallback. The docs' samples
+      call the key `$apikey`, so check against the live API whether these take the public key
+      or the API key.
 
 ## Tooling
 
 - [ ] Add a GitHub Action that publishes to npm on release, with provenance.
-- [ ] Remove the unused `FUTURE_TICKETING_PUBLIC_KEY` from `.env`, or use it.
 - [ ] Add the `npm` ecosystem to `.github/dependabot.yml`, so devDependencies (TypeScript,
       Prettier, attw, publint) get update PRs too. It currently only watches GitHub Actions.
 
