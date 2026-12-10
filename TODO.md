@@ -35,9 +35,9 @@ check changes against the live API before relying on them.
 
 - [ ] Add the "Ticket Resale" endpoints (check, request, cancel and fulfil resell) as a separate
       class.
-- [ ] Add the remaining Events endpoints: Event Registration (registration_page) and the write
-      endpoints (add, update, update by internal ID, archive, disable, enable, add product to
-      event).
+- [ ] Add Event Registration (`POST /private/event/registration_page`), which reads waitlist /
+      registration records. Events is read-only: don't add the event write endpoints (add,
+      update, archive, disable, enable, add product).
 
 ## Tooling
 
