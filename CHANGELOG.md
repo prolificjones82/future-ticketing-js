@@ -21,11 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the TypeScript source.
 - `prepare` script, so the package is built when installed from a Git repository.
 - `lint:package` script (publint and Are the Types Wrong?), also run in CI.
+- `release` script (`npm run release`): checks, tests and builds, asks which version to release,
+  commits and tags the bump, publishes to npm under the matching dist-tag and pushes. Supports
+  `--dry-run`. `prepublishOnly` also runs the tests before any publish.
 
 ### Changed
 
 - **Breaking:** the package is renamed to `@prolificjones82/future-ticketing-js` and is
-  published to GitHub Packages.
+  published to npm.
 - **Breaking:** requires Node.js 22 or later.
 - The `exports` map uses the `default` condition instead of `import`, and also exposes
   `./package.json`. The package is marked `sideEffects: false`.

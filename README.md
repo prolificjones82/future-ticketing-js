@@ -13,26 +13,9 @@ TypeScript SDK for the [Future Ticketing](https://www.futureticketing.ie/) API.
 
 ## Installation
 
-The package is published to GitHub Packages, which requires authentication even to install.
-
-1. Create a GitHub personal access token (classic) with the `read:packages` scope.
-2. Add an `.npmrc` to your project, next to `package.json`:
-
-    ```ini
-    @prolificjones82:registry=https://npm.pkg.github.com
-    //npm.pkg.github.com/:_authToken=${NPM_TOKEN}
-    ```
-
-3. Make the token available as `NPM_TOKEN` and install:
-
-    ```sh
-    export NPM_TOKEN=ghp_your_token
-    npm install @prolificjones82/future-ticketing-js
-    ```
-
-Commit the `.npmrc` but never the token itself. In CI and hosting build environments, set
-`NPM_TOKEN` as a secret. In GitHub Actions within the same organisation you can use
-`${{ secrets.GITHUB_TOKEN }}` with `permissions: packages: read`.
+```sh
+npm install @prolificjones82/future-ticketing-js
+```
 
 ## Configuration
 
@@ -146,12 +129,7 @@ Repeat for the other `FUTURE_TICKETING_*` values (non-secret ones such as the ba
 under `vars` in your Wrangler config instead). For local `vite dev`, put them in a git-ignored
 `.env` file.
 
-### 3. Allow Cloudflare's build to install the package
-
-If Cloudflare builds your app (Workers Builds or Pages), add `NPM_TOKEN` as a build environment
-variable so the `.npmrc` above can authenticate with GitHub Packages.
-
-### 4. Optional: share the token across Workers with KV
+### 3. Optional: share the token across Workers with KV
 
 By default each Worker isolate caches its own access token in memory. Cloudflare starts and
 stops isolates freely, so you'll see more token requests than on a long-running server. To
@@ -337,6 +315,19 @@ npm run check          # type check
 npm run lint:package   # check the package's exports and types with publint and attw
 npm run format         # format with Prettier (format:check to verify)
 ```
+
+### Releasing
+
+```sh
+npm run release -- --dry-run   # rehearse: run every check, pick a version, npm publish --dry-run
+npm run release                # release for real
+```
+
+The release script must be run from an up-to-date, clean `main` branch while logged in to npm
+(`npm login`). It runs the type check, format check, tests and package lint, then asks which
+version to release, offering the next prerelease or stable version (and the current version if
+it isn't on npm yet). It then commits and tags the bump (`vX.Y.Z`), publishes to npm (prereleases
+under their id, e.g. `alpha`, stable versions under `latest`) and pushes the commit and tag.
 
 The entry point is `src/index.ts`; build output goes to `dist/`. All relative imports in `src/`
 must end in `.js` so the built package loads in plain Node.js.
