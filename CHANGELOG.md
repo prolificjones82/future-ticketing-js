@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The request and response types are exported from the package (`EventSearchParams`,
+  `EventResponse`, `SingleEventResponse`, `PaginatedResponse`, `CustomerAddress`,
+  `AddressRequest`, `UpdateCustomerRequest`, etc.), so apps can use them in their own code.
 - `FutureTicketingError`, thrown for API errors (non-2xx status, non-JSON body or `ok: false`).
   It extends `Error` and adds `status` (the HTTP status) and `body` (the parsed JSON body, or
   the raw text), so callers can tell e.g. `401`, `404` and `429` apart.

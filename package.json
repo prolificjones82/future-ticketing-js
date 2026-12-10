@@ -44,7 +44,7 @@
         "start": "tsc -p tsconfig.json --watch",
         "build": "tsc -p tsconfig.json",
         "check": "tsc --noEmit -p tsconfig.json",
-        "test": "npm run build && node --test test/*.test.js",
+        "test": "npm run build && node --test test/*.test.js && tsc -p test/types/tsconfig.json",
         "lint:package": "npm run build && publint && attw --pack --profile esm-only",
         "release": "node scripts/release.js",
         "format": "prettier --write .",

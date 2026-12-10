@@ -91,9 +91,8 @@ check each fix against the live API before relying on it.
 
 ## API surface
 
-- [ ] Export the request and response types (`EventSearchParams`, `EventResponse`,
-      `SingleEventResponse`, `PaginatedResponse`, `CustomerAddress`, etc.) from `src/index.ts`, so
-      consumers can type their own code.
+- [x] The request and response types are exported from `src/index.ts`. `test/types/exports.ts`
+      (compiled by `npm test`) fails if one stops being exported.
 
 ## Tooling
 

@@ -261,6 +261,16 @@ request URLs in your app (for example in a `fetch` wrapper or a logging proxy).
 
 ## API
 
+The request and response types are exported, so you can use them in your own code:
+
+```ts
+import type { EventResponse, EventSearchParams } from '@prolificjones82/future-ticketing-js';
+```
+
+These include `EventSearchParams`, `EventResponse`, `SingleEventResponse`, `PaginatedResponse`,
+`CustomerAddress`, `AddressRequest`, `UpdateCustomerRequest`, the other account request and
+response types, `OrderDirection` and `OrderEvent`.
+
 ### `AccountPublic` (no access token needed)
 
 `client_uuid` is filled in from the `clientUUID` config if you don't include it. The SDK sends a
