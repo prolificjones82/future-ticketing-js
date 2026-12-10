@@ -43,7 +43,8 @@
       like `voucher_code`. Replace it with the API's real sort fields.
 - [x] The token cache key now includes the base URL, so the same API key against two base URLs
       (e.g. staging and live) no longer shares a token.
-- [ ] Refresh tokens a little before they expire, so one can't expire partway through a request.
+- [x] Tokens are refreshed 120 seconds before they expire, so one can't expire partway through a
+      request.
 - [ ] `Money` stores amounts as floating-point numbers and always formats them as GBP. Check
       whether accounts can use other currencies (e.g. EUR).
 

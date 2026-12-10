@@ -100,7 +100,7 @@ test('a valid cached access token is reused instead of requesting a new one', as
 
 test('a token expiring later today is still treated as valid', async () => {
     const tokenStore = new RecordingTokenStore({
-        [TOKEN_KEY]: { token: 'cached-token', expiresAt: Date.now() + 60 * 1000 },
+        [TOKEN_KEY]: { token: 'cached-token', expiresAt: Date.now() + 5 * 60 * 1000 },
     });
 
     await withFetch(
@@ -108,6 +108,20 @@ test('a token expiring later today is still treated as valid', async () => {
         async (calls) => {
             assert.equal(await new Account({ tokenStore }).getAccessToken(), 'cached-token');
             assert.equal(calls.length, 0);
+        },
+    );
+});
+
+test('a cached token expiring within 120 seconds is refreshed early', async () => {
+    const tokenStore = new RecordingTokenStore({
+        [TOKEN_KEY]: { token: 'old-token', expiresAt: Date.now() + 90 * 1000 },
+    });
+
+    await withFetch(
+        () => json({ token: 'new-token', expire: futureExpiry() }),
+        async (calls) => {
+            assert.equal(await new Account({ tokenStore }).getAccessToken(), 'new-token');
+            assert.equal(calls.length, 1);
         },
     );
 });

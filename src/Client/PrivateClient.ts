@@ -1,4 +1,4 @@
-import { TOKEN_SESSION_KEY } from '../Constants.js';
+import { TOKEN_REFRESH_MARGIN_MS, TOKEN_SESSION_KEY } from '../Constants.js';
 import { FutureTicketingRequest } from '../Request/FutureTicketingRequest.js';
 import { Client } from './Client.js';
 import { AuthInterface } from './Interface/AuthInterface.js';
@@ -72,8 +72,9 @@ export abstract class PrivateClient extends Client implements AuthInterface {
         const key = `${TOKEN_SESSION_KEY}:${this.getBaseUrl()}:${this.getApiKey()}`;
         const cached = await store.get(key);
 
-        // A missing or unparseable expiry (NaN) is treated as expired
-        if (cached?.token && cached.expiresAt > Date.now()) {
+        // Refresh early so a token can't expire partway through a request. A missing or
+        // unparseable expiry (NaN) is treated as expired.
+        if (cached?.token && cached.expiresAt - TOKEN_REFRESH_MARGIN_MS > Date.now()) {
             return cached.token;
         }
 

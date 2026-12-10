@@ -72,6 +72,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   server's local time zone, so results no longer differ between servers (e.g. Cloudflare Workers
   run in UTC).
 
+- Cached access tokens are refreshed 120 seconds before they expire, so a token can't expire
+  partway through a request.
 - Cached access tokens are now kept separately for each base URL as well as each API key
   (store key `ftToken:<baseUrl>:<apiKey>`), so the same API key used against staging and live
   no longer shares a token. A custom `tokenStore` (e.g. Workers KV) will request one new token
