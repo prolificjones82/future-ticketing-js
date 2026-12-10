@@ -62,3 +62,57 @@ export type SingleEventProduct = EventProductBase & {
     total_sold: number;
     event_specific_product: number;
 };
+
+/** A ticket scan, from an event's ticket entry */
+export type ScannedTicket = {
+    order_id: number;
+    order_detail_id: number;
+    barcode: string;
+    /** The stile (scanner) it was scanned at */
+    stile: string;
+    scandatetime: Date | null;
+};
+
+export type EventTicketEntryResponse = {
+    event: EventBase[];
+    event_product: SingleEventProduct[];
+    scanned: ScannedTicket[];
+};
+
+export type EventGroup = {
+    id: number;
+    name: string;
+    ordering: number;
+    valid: boolean;
+};
+
+export type EventCategoryType = {
+    id: number;
+    name: string;
+    valid: boolean;
+};
+
+export type EventCategory = {
+    id: number;
+    /** The event category type's ID */
+    type_id: number;
+    name: string;
+    description: string;
+    ordering: number;
+    valid: boolean;
+};
+
+/**
+ * Ticket transfer counts for an event, for tickets on paid, non-cancelled orders. The counts
+ * overlap (`transferring` overlaps the others), so don't add them together.
+ */
+export type EventTransferSummary = {
+    id: number;
+    name: string;
+    transfer_summary: {
+        assigned: number;
+        not_assigned_b2b: number;
+        not_assigned_b2c: number;
+        transferring: number;
+    };
+};

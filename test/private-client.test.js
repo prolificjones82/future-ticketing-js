@@ -442,3 +442,25 @@ test('token request API errors keep their status, with the keys redacted', async
         },
     );
 });
+
+test('HTTP methods are sent in upper case, which fetch only does itself for some methods', async () => {
+    await withFetch(
+        ({ path }) =>
+            path === TOKEN_PATH
+                ? json({ token: 'abc123', expire: futureExpiry() })
+                : json({ data: { ok: true } }),
+        async (calls) => {
+            const account = new Account(null);
+            await account.generateAuthHeaders();
+            await account.makeRequest('patch', '/private/example', { a: 1 });
+            await new AccountPublic(null).makeRequest('delete', '/public/example', { a: 1 });
+
+            assert.equal(
+                calls.find(({ path }) => path === '/v1/private/example').options.method,
+                'PATCH',
+            );
+            assert.equal(calls.at(-1).options.method, 'DELETE');
+            assert.equal(calls.find(({ path }) => path === TOKEN_PATH).options.method, 'GET');
+        },
+    );
+});

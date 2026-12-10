@@ -23,12 +23,21 @@ check changes against the live API before relying on them.
       `close_postage_datetime` as required. Once the live API confirms they're always set,
       tighten them from `Date | null` to `Date`. The `prebook_*` fields aren't documented.
 
-## Currency
+## Orders
 
-- [ ] Order responses include `currency` (for example `"EUR"`), but events and products don't,
-      so the configured currency is still needed for them. One sample uses `"STG"`, which isn't
-      an ISO code. When order endpoints are added, build `Money` from the order's own currency
-      and map `STG` to `GBP`.
+- [ ] Add the "Payment Processing" endpoints and the order extras from the API docs, e.g. as an
+      `OrderPayments` class grouped into `Order`: payment start, refund, payment request check,
+      check order payment status, add order comment, get / add / update extra fields, add /
+      remove voucher and voucher card, cancel ticket, and insurance (quote, quote update,
+      booking).
+
+## Account and Events
+
+- [ ] Add the "Ticket Resale" endpoints (check, request, cancel and fulfil resell) as a separate
+      class.
+- [ ] Add Event Registration (`POST /private/event/registration_page`), which reads waitlist /
+      registration records. Events is read-only: don't add the event write endpoints (add,
+      update, archive, disable, enable, add product).
 
 ## Tooling
 
@@ -50,5 +59,14 @@ check changes against the live API before relying on them.
           date-times, `schedule_generate_date` and `updated_since` as dates.
     - [ ] Whether events send numbers and flags as strings, and `show_date`'s real type.
     - [ ] The unversioned token path, `/oauth/token/{apiKey}/{privateKey}`.
+    - [ ] Orders: the previous-orders-by-event path (`previousevent/{email}/{eventId}/…` from the
+          docs' sample; their text says `previous/{email}/{eventId}/…`), that URL-encoded email
+          addresses (`%40`) work in paths, whether the GET searches (`byEmail`, `byEvent`, …)
+          also take page / limit / order, the cart edit / delete bodies, and which order fields
+          the API sends as strings.
+    - [ ] Accounts and events: whether the category update is `POST` (the docs' heading) or `PUT`
+          (their sample), the `/private/event/category` path (the docs' sample uses
+          `category_type`), and whether account search dates take `Y-m-d` (the docs' table) or
+          `Y-m-d H:i` (their sample).
 - [ ] In a SvelteKit app, both `vite dev` and a Cloudflare Workers build.
 - [ ] The README's Workers KV `tokenStore` example, against real `KVNamespace` types.

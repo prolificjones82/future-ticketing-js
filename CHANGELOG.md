@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Account`: `listCustomerAccounts`, `searchCustomerAccounts`, `getCustomerAccount`,
+  `addCustomerAccount`, `updateCustomerCategories`, `listActiveTickets`, `checkTicketTransfer`,
+  `listRewards`, `checkAccountStatus` and `anonymiseCustomer`. Customer accounts are returned
+  without the `password` hash the API sends.
+- `Events`: `getEventEntry`, `getEventTicketEntry`, `listEventGroups`, `listEventCategoryTypes`,
+  `listEventCategories` and `getEventTransferSummary`.
+- Orders: `Order` groups `OrderSearch` (`order.search`: `search`, `byId`, `byEmail`, `byEvent`,
+  `byProduct`, `byDate`, `summary`), `OrderCreating` (`order.create`: `add`, `update`, the cart
+  methods, `updateHandlingFee`, `updatePaymentStatus`) and `OrderRenewals` (`order.renewals`:
+  `previous`, `previousByEvent`, `renewKey`, `renewKeyByEvent`). Each can also be used on its
+  own. Responses are converted like events (`Money`, `Date | null`, numbers and flags), and
+  previous orders use their own currency (`STG` read as `GBP`). Order methods need `timeZone`.
+- `currencyFromApi()`, which reads a currency code the API sends, mapping `STG` to `GBP`.
+- `PrivateClient.makeRawRequest()` (protected), for responses that have a `data` key next to
+  other fields.
+- `npm run release` also creates a GitHub release for the new tag, with the version's
+  changelog section as its notes, marked as a pre-release for prerelease versions. It needs the
+  GitHub CLI (`gh`) to be logged in, and checks that before running anything.
+
+### Fixed
+
+- HTTP methods are sent in upper case. Methods were lowercased, and `fetch` only upper-cases some
+  methods itself (not `PATCH`), so a `PATCH` request would have been sent as `patch`, which
+  servers can reject.
+
 ## [1.0.0-alpha.3] - 2026-12-10
 
 ### Added

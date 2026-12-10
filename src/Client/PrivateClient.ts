@@ -42,28 +42,50 @@ export abstract class PrivateClient extends Client implements AuthInterface {
     }
 
     /**
-     * Send a request to a full URL, parse it and unwrap `data` (see makeRequest)
+     * Like makeRequest, but return the whole response without unwrapping `data`, for endpoints
+     * whose response has a `data` key alongside other fields
+     */
+    protected async makeRawRequest<T>(
+        method: string,
+        path: string,
+        req?: FutureTicketingRequest | null,
+    ): Promise<T> {
+        const requestPath = path.startsWith('/') ? path.slice(1) : path;
+        return this.send<T>(
+            method,
+            `${this.getBaseUrl()}/${this.getVersion()}/${requestPath}`,
+            req,
+            undefined,
+            false,
+        );
+    }
+
+    /**
+     * Send a request to a full URL, parse it and (unless `unwrap` is false) unwrap `data` (see
+     * makeRequest)
      */
     private async send<T>(
         method: string,
         url: string,
         req?: FutureTicketingRequest | null,
         headers?: HeadersInit,
+        unwrap: boolean = true,
     ): Promise<T> {
-        method = method.toLowerCase();
+        // fetch only upper-cases some methods itself (not e.g. PATCH), and methods are case-sensitive
+        method = method.toUpperCase();
         const requestHeaders = this.mergeHeaders(this.getHeaders(), headers ?? {});
         const params: RequestInit = {
             method,
             headers: requestHeaders,
         };
 
-        if (method !== 'get' && req) params.body = JSON.stringify(req);
+        if (method !== 'GET' && req) params.body = JSON.stringify(req);
 
         const response = normalisePagination(await this.fetchResponse(url, params)) as {
             data?: unknown;
         } | null;
 
-        if (response?.data && !isPaginatedResponse(response)) {
+        if (unwrap && response?.data && !isPaginatedResponse(response)) {
             return response.data as T;
         }
 

@@ -38,3 +38,13 @@ test('Money rejects an invalid currency or locale', () => {
     assert.throws(() => new Money(1, { currency: 'EURO' }), RangeError);
     assert.throws(() => new Money(1, { locale: 'not a locale' }), RangeError);
 });
+
+test('currencyFromApi maps STG to GBP and falls back when the code is missing', async () => {
+    const { currencyFromApi } = await import('../dist/Types/Money.js');
+    assert.equal(currencyFromApi('EUR', 'GBP'), 'EUR');
+    assert.equal(currencyFromApi('eur', 'GBP'), 'EUR');
+    assert.equal(currencyFromApi('STG', 'EUR'), 'GBP');
+    for (const missing of [undefined, null, '', '  ']) {
+        assert.equal(currencyFromApi(missing, 'EUR'), 'EUR');
+    }
+});

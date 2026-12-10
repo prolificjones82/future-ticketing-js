@@ -197,13 +197,15 @@ export abstract class Client implements ConnectionInterface {
         req?: FutureTicketingRequest | null,
         headers?: HeadersInit,
     ): Promise<T> {
+        // fetch only upper-cases some methods itself (not e.g. PATCH), and methods are case-sensitive
+        method = method.toUpperCase();
         const requestHeaders = this.mergeHeaders(this.headers, headers ?? {});
         const params: RequestInit = {
             method,
             headers: requestHeaders,
         };
 
-        if (method.toLowerCase() !== 'get' && req) params.body = JSON.stringify(req);
+        if (method !== 'GET' && req) params.body = JSON.stringify(req);
 
         const requestPath = path.startsWith('/') ? path.slice(1) : path;
 

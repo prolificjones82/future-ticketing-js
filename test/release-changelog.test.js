@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { releaseChangelog } from '../scripts/release-changelog.js';
+import { changelogSection, releaseChangelog } from '../scripts/release-changelog.js';
 
 const changelog = `# Changelog
 
@@ -79,5 +79,21 @@ test('releaseChangelog refuses a changelog without an Unreleased section', () =>
 test('releaseChangelog refuses a version that already has a section', () => {
     assert.throws(() => releaseChangelog(changelog, '1.0.0-alpha.1', '2026-12-10'), {
         message: 'CHANGELOG.md already has a section for 1.0.0-alpha.1.',
+    });
+});
+
+test('changelogSection returns the entries for one version, without its heading', () => {
+    const released = releaseChangelog(changelog, '1.0.0-alpha.2', '2026-12-10');
+
+    assert.equal(
+        changelogSection(released, '1.0.0-alpha.2'),
+        '### Added\n\n- New thing.\n\n### Fixed\n\n- A bug.',
+    );
+    assert.equal(changelogSection(released, '1.0.0-alpha.1'), '### Added\n\n- First thing.');
+});
+
+test('changelogSection refuses a version without a section', () => {
+    assert.throws(() => changelogSection(changelog, '9.9.9'), {
+        message: 'CHANGELOG.md has no section for 9.9.9.',
     });
 });

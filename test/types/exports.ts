@@ -31,7 +31,47 @@ import type {
     UpdatedPasswordResponse,
     UpdatedResponse,
 } from '@prolificjones82/future-ticketing-js';
-import { Account, Events } from '@prolificjones82/future-ticketing-js';
+import type {
+    AddOrderRequest,
+    AddOrderResponse,
+    CartItem,
+    CartResponse,
+    CartUpdateItem,
+    HandlingFeeResponse,
+    OrderExpandType,
+    OrderResponse,
+    OrderSearchParams,
+    OrderSummary,
+    PaymentStatusRequest,
+    PaymentStatusResponse,
+    PreviousOrder,
+    UpdateOrderRequest,
+} from '@prolificjones82/future-ticketing-js';
+import type {
+    AccountExpandType,
+    AccountSearchParams,
+    AccountStatusResponse,
+    ActiveTicket,
+    ActiveTicketExpandType,
+    ActiveTicketsRequest,
+    ActiveTicketsResponse,
+    AddAccountRequest,
+    AddAccountResponse,
+    AnonymiseResponse,
+    CustomerAccount,
+    EventCategory,
+    EventCategoryType,
+    EventGroup,
+    EventTicketEntryResponse,
+    EventTransferSummary,
+    RewardsParams,
+    RewardsResponse,
+    RewardTransaction,
+    ScannedTicket,
+    TicketTransferRequest,
+    TicketTransferResponse,
+} from '@prolificjones82/future-ticketing-js';
+import { Account, Events, Order } from '@prolificjones82/future-ticketing-js';
 
 // The exported types match what the methods take and return
 declare const account: Account;
@@ -86,5 +126,100 @@ export const checks = async () => {
         { reset: true },
     ];
 
-    return [event, product, entryProduct, stile, added, updated, customer, fetched];
+    const accountExpand: AccountExpandType = 'address';
+    const accountSearch: AccountSearchParams = { email: 'a@b.test', expand: [accountExpand] };
+    const accounts: PaginatedResponse<CustomerAccount> =
+        await account.searchCustomerAccounts(accountSearch);
+    const customerAccount: CustomerAccount = await account.getCustomerAccount(1);
+    const newAccount: AddAccountRequest = {
+        email: 'a@b.test',
+        title: 'Mr',
+        first_name: 'A',
+        second_name: 'B',
+    };
+    const addedAccount: AddAccountResponse = await account.addCustomerAccount(newAccount);
+    const ticketExpand: ActiveTicketExpandType = 'pending_transfer';
+    const ticketsRequest: ActiveTicketsRequest = { account_uuid: 'uuid', expand: [ticketExpand] };
+    const tickets: ActiveTicketsResponse = await account.listActiveTickets(ticketsRequest);
+    const activeTicket: ActiveTicket = tickets.data.active[0];
+    const transferRequest: TicketTransferRequest = { account_uuid: 'uuid', ticket_id: 1 };
+    const transfer: TicketTransferResponse = await account.checkTicketTransfer(transferRequest);
+    const rewardsParams: RewardsParams = { expand: ['balance'] };
+    const rewards: RewardsResponse = await account.listRewards(1, rewardsParams);
+    const reward: RewardTransaction = rewards.data[0];
+    const accountStatus: AccountStatusResponse = await account.checkAccountStatus({ email: 'a' });
+    const anonymised: AnonymiseResponse = await account.anonymiseCustomer({ account_id: 1 });
+    const ticketEntry: EventTicketEntryResponse = await events.getEventTicketEntry(1);
+    const scan: ScannedTicket = ticketEntry.scanned[0];
+    const groups: EventGroup[] = await events.listEventGroups();
+    const categoryTypes: EventCategoryType[] = await events.listEventCategoryTypes();
+    const categories: EventCategory[] = await events.listEventCategories();
+    const transferSummary: EventTransferSummary = await events.getEventTransferSummary(1);
+
+    const orderApi = new Order();
+    const expandOrder: OrderExpandType = 'order_balance';
+    const orderSearch: OrderSearchParams = { email: 'a@b.test', expand: [expandOrder] };
+    const orders: PaginatedResponse<OrderResponse> = await orderApi.search.search(orderSearch);
+    const one: OrderResponse = await orderApi.search.byId(1);
+    const summaries: PaginatedResponse<OrderSummary> = await orderApi.search.summary({
+        order_id: 1,
+    });
+    const previous: PaginatedResponse<PreviousOrder> = await orderApi.renewals.previous('a@b.test');
+    const renewKey: string = await orderApi.renewals.renewKey('a@b.test');
+    const newOrder: AddOrderRequest = {
+        user_id: 0,
+        status_id: 1,
+        currency: 'EUR',
+        delivery_id: 1,
+        site_id: 1,
+        payment_method_id: 1,
+        user_order_detail: [{ event_id: 1, product_id: 2, product_price: 5, quantity: 1 }],
+    };
+    const addedOrder: AddOrderResponse = await orderApi.create.add(newOrder);
+    const orderUpdate: UpdateOrderRequest = { address1: 'x' };
+    const orderUpdated: UpdatedResponse = await orderApi.create.update(1, orderUpdate);
+    const cartItems: CartItem[] = [{ event_id: 1, product_id: 2, quantity: 1 }];
+    const cartUpdates: CartUpdateItem[] = [{ id: 1, event_id: 1, product_id: 2, quantity: 2 }];
+    const cart: CartResponse = await orderApi.create.addToCart('uuid', cartItems);
+    await orderApi.create.updateCart('uuid', cartUpdates);
+    const fee: HandlingFeeResponse = await orderApi.create.updateHandlingFee(1, {
+        delivery_id: 6,
+        quantity: 1,
+    });
+    const status: PaymentStatusRequest = { status_id: 4, paymentintent: '1' };
+    const paid: PaymentStatusResponse = await orderApi.create.updatePaymentStatus(1, status);
+
+    return [
+        event,
+        product,
+        entryProduct,
+        stile,
+        added,
+        updated,
+        customer,
+        fetched,
+        orders,
+        one,
+        summaries,
+        previous,
+        renewKey,
+        addedOrder,
+        orderUpdated,
+        cart,
+        fee,
+        paid,
+        accounts,
+        customerAccount,
+        addedAccount,
+        activeTicket,
+        transfer,
+        reward,
+        accountStatus,
+        anonymised,
+        scan,
+        groups,
+        categoryTypes,
+        categories,
+        transferSummary,
+    ];
 };
