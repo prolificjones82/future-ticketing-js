@@ -1,10 +1,16 @@
 import {
     EventBase,
+    EventCategory,
+    EventCategoryType,
+    EventGroup,
     EventProduct,
     EventResponse,
+    EventTransferSummary,
+    ScannedTicket,
     SingleEventProduct,
     SingleEventResponse,
 } from '../Response/Types/Events.js';
+import { ApiShape } from './Api.js';
 import { MoneyAmount } from './Money.js';
 import { Stile } from './Stile.js';
 
@@ -69,3 +75,14 @@ export type ApiSingleEventResponse = Omit<
     event_product: ApiSingleEventProduct[];
     stile: ApiStile[];
 };
+
+export type ApiEventTicketEntryResponse = {
+    event: ApiEventBase[];
+    event_product: ApiSingleEventProduct[];
+    scanned: ApiShape<ScannedTicket>[];
+};
+
+export type ApiEventGroup = ApiShape<EventGroup>;
+export type ApiEventCategoryType = ApiShape<EventCategoryType>;
+export type ApiEventCategory = ApiShape<EventCategory>;
+export type ApiEventTransferSummary = ApiShape<EventTransferSummary>;

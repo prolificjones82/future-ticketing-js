@@ -1,13 +1,28 @@
 import { PaginatedResponse } from './Response/PaginatedResponse.js';
 import {
     EventBase,
+    EventCategory,
+    EventCategoryType,
+    EventGroup,
     EventProduct,
     EventResponse,
+    EventTicketEntryResponse,
+    EventTransferSummary,
     SingleEventProduct,
     SingleEventResponse,
 } from './Response/Types/Events.js';
 import { Stile } from './Types/Stile.js';
-import { ApiEventBase, ApiEventResponse, ApiSingleEventResponse } from './Types/Events.js';
+import {
+    ApiEventBase,
+    ApiEventCategory,
+    ApiEventCategoryType,
+    ApiEventGroup,
+    ApiEventResponse,
+    ApiEventTicketEntryResponse,
+    ApiEventTransferSummary,
+    ApiSingleEventProduct,
+    ApiSingleEventResponse,
+} from './Types/Events.js';
 import { currencyFromApi, Money, MoneyFormat } from './Types/Money.js';
 import {
     AddOrderResponse,
@@ -281,6 +296,9 @@ export const toEventResponse = (
     };
 };
 
+const toEntryProduct = (product: ApiSingleEventProduct): SingleEventProduct =>
+    withApiTypes(product, ENTRY_PRODUCT_NUMBERS) as SingleEventProduct;
+
 export const toSingleEventResponse = (
     response: ApiSingleEventResponse,
     timeZone: string,
@@ -288,9 +306,7 @@ export const toSingleEventResponse = (
 ): SingleEventResponse => ({
     ...response,
     event: response.event.map((event) => toEventBase(event, timeZone, money)),
-    event_product: response.event_product.map(
-        (product) => withApiTypes(product, ENTRY_PRODUCT_NUMBERS) as SingleEventProduct,
-    ),
+    event_product: response.event_product.map(toEntryProduct),
     stile: response.stile.map((stile) => ({
         ...(withApiTypes(stile, STILE_NUMBERS) as Omit<Stile, 'group_date'>),
         group_date: parseApiDateTime(stile.group_date, timeZone),
@@ -752,3 +768,38 @@ export const toRewardsResponse = (
         })),
     } as unknown as RewardsResponse;
 };
+
+// --- Event entry and lookups ------------------------------------------------------------------
+
+export const toEventTicketEntryResponse = (
+    response: ApiEventTicketEntryResponse,
+    timeZone: string,
+    money: MoneyFormat,
+): EventTicketEntryResponse => ({
+    event: (response.event ?? []).map((event) => toEventBase(event, timeZone, money)),
+    event_product: (response.event_product ?? []).map(toEntryProduct),
+    scanned: (response.scanned ?? []).map(
+        (scan) =>
+            withApiDates(
+                withApiTypes(scan, ['order_id', 'order_detail_id']),
+                ['scandatetime'],
+                timeZone,
+            ) as unknown as EventTicketEntryResponse['scanned'][number],
+    ),
+});
+
+/** An event group, category type or category, with its ids and flags converted */
+export const toEventLookup = <T extends EventGroup | EventCategoryType | EventCategory>(
+    item: ApiEventGroup | ApiEventCategoryType | ApiEventCategory,
+): T => withApiTypes(item, ['id', 'type_id', 'ordering'], ['valid']) as unknown as T;
+
+export const toEventTransferSummary = (summary: ApiEventTransferSummary): EventTransferSummary =>
+    ({
+        ...withApiTypes(summary, ['id']),
+        transfer_summary: withApiTypes(summary.transfer_summary ?? {}, [
+            'assigned',
+            'not_assigned_b2b',
+            'not_assigned_b2c',
+            'transferring',
+        ]),
+    }) as unknown as EventTransferSummary;
