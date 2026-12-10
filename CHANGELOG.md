@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking:** the package is renamed to `prolificjones82/future-ticketing` and is
+- **Breaking:** the package is renamed to `@prolificjones82/future-ticketing` and is
   published to GitHub Packages.
 - **Breaking:** requires Node.js 22 or later.
 - The `exports` map uses the `default` condition instead of `import`, and also exposes

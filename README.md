@@ -19,7 +19,7 @@ The package is published to GitHub Packages, which requires authentication even 
 2. Add an `.npmrc` to your project, next to `package.json`:
 
     ```ini
-    prolificjones82:registry=https://npm.pkg.github.com
+    @prolificjones82:registry=https://npm.pkg.github.com
     //npm.pkg.github.com/:_authToken=${NPM_TOKEN}
     ```
 
@@ -27,7 +27,7 @@ The package is published to GitHub Packages, which requires authentication even 
 
     ```sh
     export NPM_TOKEN=ghp_your_token
-    npm install prolificjones82/future-ticketing
+    npm install @prolificjones82/future-ticketing
     ```
 
 Commit the `.npmrc` but never the token itself. In CI and hosting build environments, set
@@ -55,7 +55,7 @@ Environment variables are read from `process.env`. On runtimes where that isn't 
 ## Usage in Node.js
 
 ```ts
-import { Events } from 'prolificjones82/future-ticketing';
+import { Events } from '@prolificjones82/future-ticketing';
 
 // Reads the FUTURE_TICKETING_* environment variables
 const events = new Events();
@@ -76,7 +76,7 @@ const single = await events.getEvent('event-id');
 Or configure explicitly:
 
 ```ts
-import { Account } from 'prolificjones82/future-ticketing';
+import { Account } from '@prolificjones82/future-ticketing';
 
 const account = new Account({
     baseUrl: 'https://external.futureticketing.ie',
@@ -102,7 +102,7 @@ Worker's variables and secrets at runtime.
 ```ts
 // src/lib/server/futureTicketing.ts
 import { env } from '$env/dynamic/private';
-import { AccountPublic, Events, type ClientConfig } from 'prolificjones82/future-ticketing';
+import { AccountPublic, Events, type ClientConfig } from '@prolificjones82/future-ticketing';
 
 const config = (): ClientConfig => ({
     baseUrl: env.FUTURE_TICKETING_BASE_URL,
@@ -189,7 +189,7 @@ Then pass a KV-backed `tokenStore`:
 
 ```ts
 // src/lib/server/futureTicketing.ts
-import type { CachedToken, TokenStore } from 'prolificjones82/future-ticketing';
+import type { CachedToken, TokenStore } from '@prolificjones82/future-ticketing';
 
 const kvTokenStore = (kv: KVNamespace): TokenStore => ({
     get: (key) => kv.get<CachedToken>(key, 'json'),
@@ -223,7 +223,7 @@ client falls back to the in-memory cache.
 ```ts
 // src/routes/login/+page.server.ts
 import { fail } from '@sveltejs/kit';
-import { USER_COOKIE_HANDLE } from 'prolificjones82/future-ticketing';
+import { USER_COOKIE_HANDLE } from '@prolificjones82/future-ticketing';
 import { accountPublic } from '$lib/server/futureTicketing';
 
 export const actions = {
