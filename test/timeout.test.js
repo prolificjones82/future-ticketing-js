@@ -17,9 +17,19 @@ const LIMIT = { timeout: 2000 };
 const originalFetch = globalThis.fetch;
 let calls;
 
+/**
+ * Keep the event loop alive until the signal aborts, as a real fetch's open socket does.
+ * AbortSignal.timeout's timer doesn't, so without this Node 22 ends the test early.
+ */
+const keepAliveUntilAborted = (signal) => {
+    const timer = setInterval(() => {}, 1000);
+    signal?.addEventListener('abort', () => clearInterval(timer));
+};
+
 /** Like a real fetch, rejects with the signal's reason when it aborts, and otherwise never settles */
 const hangingFetch = async (url, options) => {
     calls.push({ url, options });
+    keepAliveUntilAborted(options.signal);
     return new Promise((_, reject) => {
         options.signal?.addEventListener('abort', () => reject(options.signal.reason));
     });
@@ -28,6 +38,7 @@ const hangingFetch = async (url, options) => {
 /** Sends headers straight away, then a body that never finishes until the signal aborts */
 const hangingBodyFetch = async (url, options) => {
     calls.push({ url, options });
+    keepAliveUntilAborted(options.signal);
     return new Response(
         new ReadableStream({
             start(controller) {
