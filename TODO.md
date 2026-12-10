@@ -6,9 +6,6 @@ check changes against the live API before relying on them.
 
 ## Release
 
-- [ ] Merge `main` back into `develop`. The `v1.0.0-alpha.2` version bump (`bb454da`) is only on
-      `main`, so `develop`'s `package.json` still says `1.0.0-alpha.1`, which will likely
-      conflict at the next merge.
 - [ ] Give `CHANGELOG.md` version sections. Everything is under "Unreleased", including what
       shipped in `1.0.0-alpha.1` and `1.0.0-alpha.2`. Add headings for those, and have
       `scripts/release.js` move "Unreleased" under the new version heading when releasing.
