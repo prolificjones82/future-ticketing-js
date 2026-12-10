@@ -50,8 +50,6 @@ check changes against the live API before relying on them.
 ## Tooling
 
 - [ ] Add a GitHub Action that publishes to npm on release, with provenance.
-- [ ] Add the `npm` ecosystem to `.github/dependabot.yml`, so devDependencies (TypeScript,
-      Prettier, attw, publint) get update PRs too. It currently only watches GitHub Actions.
 
 ## Not yet tested in practice
 
