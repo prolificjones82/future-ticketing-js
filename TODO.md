@@ -1,80 +1,29 @@
 # TODO
 
-## Before the first release
-
-- [x] Merge `develop` into `main`, then rehearse with `npm run release -- --dry-run` before
-      running `npm run release`. The real release path (bump commit, tag, publish, push) hasn't
-      been run yet.
-- [x] Add `FUTURE_TICKETING_TIMEZONE` to consuming projects' `.env` files and Cloudflare Worker
-      variables. `Events` throws without it.
-
-## Mismatches with the API docs
-
-From the docs at <https://external.futureticketing.ie/v1/> (the content is loaded from
+API docs: <https://external.futureticketing.ie/v1/> (the content is loaded from
 `https://external.futureticketing.ie/template/v1/readme.md`). The docs' samples look old, so
-check each fix against the live API before relying on it.
+check changes against the live API before relying on them.
 
-### Account
+## Release
 
-- [x] Account methods match the docs: `addCustomerAddress` sends `POST`; address requests use
-      `AddressRequest` / `UpdateAddressRequest` (country as an ID); `updateCustomerAddress` wraps
-      the address in `accountaddress`; single results are unwrapped from their arrays with
-      numeric IDs; `current_page` is normalised to `currentpage`; `UpdateCustomerRequest` uses
-      `first_name` / `second_name`; `changePassword` returns `{ sent }`; `loginCustomer`
-      returns `CustomerLoginResponse` with `account_id`.
-- [ ] Check these against the live API, in particular whether `updateCustomerAddress` accepts
-      the `accountaddress` wrapping (the docs' text says it does, their sample sends it flat),
-      and whether `update_active_order` belongs inside the address or next to `accountaddress`.
+- [ ] Merge `main` back into `develop`. The `v1.0.0-alpha.2` version bump (`bb454da`) is only on
+      `main`, so `develop`'s `package.json` still says `1.0.0-alpha.1`, which will likely
+      conflict at the next merge.
+- [ ] Give `CHANGELOG.md` version sections. Everything is under "Unreleased", including what
+      shipped in `1.0.0-alpha.1` and `1.0.0-alpha.2`. Add headings for those, and have
+      `scripts/release.js` move "Unreleased" under the new version heading when releasing.
+- [ ] Release the 20+ commits on `develop` since `1.0.0-alpha.2` as `1.0.0-alpha.3`. They
+      include breaking changes: the `Account` request and response types, the event search date
+      formats and `FutureTicketingError`.
 
-### Events
+## Client
 
-- [x] `getEvent` calls `GET /private/event/get/{id}`. It isn't in the docs, but it exists and
-      returns the same `{ event, event_product, stile }` shape as the documented
-      `GET /private/event/entry/{id}`, so it stays as it is.
-- [x] Search dates follow the docs: `start_date`, `end_date` and `close_sales_date` are sent as
-      date-times (`Y-m-d H:i`), `schedule_generate_date` and `updated_since` as dates. Check
-      against the live API.
-- [ ] The docs list `datetime`, `open_sales_datetime`, `close_sales_datetime` and
-      `close_postage_datetime` as required. Once the live API confirms they're always set,
-      tighten them from `Date | null` to `Date`. The `prebook_*` fields aren't documented.
-- [x] Numbers and flags sent as strings (`"id": "1"`, `"valid": "0"`, `"limit": "1"`) are
-      converted on events, products, entry data and paging fields, so both forms work.
-      `show_date` is left as the API sends it (`string | number`); check its real type on the
-      live API.
+- [ ] Add a request timeout. A hung `fetch` waits forever, which on Cloudflare Workers uses up
+      the request's time limit. Add an optional `timeout` (and / or `signal`) to `ClientConfig`
+      and pass an `AbortSignal` to `fetch`.
 
-### Auth and errors
+## Events
 
-- [x] The token is requested from the documented `/oauth/token/{apikey}/{privatekey}`, without
-      the API version.
-- [x] The token response's `expire` isn't documented, but the live API does send it, so no
-      fallback is needed.
-- [x] API errors throw a `FutureTicketingError` with `status` and the parsed `body`. 429s aren't
-      retried; apps decide what to do.
-
-### Currency
-
-- [ ] Order responses include `currency` (for example `"EUR"`), but events and products don't,
-      so the configured currency is still needed for them. One sample uses `"STG"`, which isn't
-      an ISO code. When order endpoints are added, build `Money` from the order's own currency
-      and map `STG` to `GBP`.
-
-## Security
-
-- [x] Validate IDs in URL paths (`numericPathSegment` / `pathSegment` in `Functions.ts`), so user
-      input such as `../x` or `a?b=c` can't change which endpoint is called.
-- [x] The token request has to put the API key and private key in the URL path
-      (`/oauth/token/{apiKey}/{privateKey}`); the API offers no alternative. The SDK encodes them
-      and redacts them from token request errors. Consuming apps must not log outgoing request
-      URLs.
-- [x] GitHub Actions in `.github/workflows/ci.yml` are pinned to commit SHAs (v7), and
-      Dependabot (`.github/dependabot.yml`) opens a PR weekly when a new release is out.
-
-## Bugs and rough edges
-
-- [x] `Client.makeRequest` (used by `AccountPublic`) no longer sends a body on GET requests
-      (any method case), which made `fetch` throw.
-- [x] `AccountPublic` methods no longer mutate the caller's request object; `client_uuid` is
-      added to a copy.
 - [ ] `OrderEvent` is `keyof EventSearchParams`, so `listEvents` can be ordered by filter names
       like `voucher_code`. The docs say the order is one of the event attributes, ascending only:
       `id`, `internal_id`, `name`, `description`, `datetime`, `featured`, `discount`,
@@ -82,26 +31,36 @@ check each fix against the live API before relying on it.
       `ticket_content`, `allow_eticket`, `show_date`, `sales_closed_text`, `max_ticket` and
       `valid`. The current default, `start_date`, isn't one of them. The docs' example uses
       `datetime`, and the API's own default order is by event ID.
-- [x] The token cache key now includes the base URL, so the same API key against two base URLs
-      (e.g. staging and live) no longer shares a token.
-- [x] Tokens are refreshed 120 seconds before they expire, so one can't expire partway through a
-      request.
-- [x] `Money` formats in a configurable currency and locale (`currency` / `locale` options,
-      default GBP / en-GB). Amounts stay floating-point, since `Money` does no arithmetic.
+- [ ] The docs list `datetime`, `open_sales_datetime`, `close_sales_datetime` and
+      `close_postage_datetime` as required. Once the live API confirms they're always set,
+      tighten them from `Date | null` to `Date`. The `prebook_*` fields aren't documented.
 
-## API surface
+## Currency
 
-- [x] The request and response types are exported from `src/index.ts`. `test/types/exports.ts`
-      (compiled by `npm test`) fails if one stops being exported.
+- [ ] Order responses include `currency` (for example `"EUR"`), but events and products don't,
+      so the configured currency is still needed for them. One sample uses `"STG"`, which isn't
+      an ISO code. When order endpoints are added, build `Money` from the order's own currency
+      and map `STG` to `GBP`.
 
 ## Tooling
 
 - [ ] Add a GitHub Action that publishes to npm on release, with provenance.
 - [ ] Remove the unused `FUTURE_TICKETING_PUBLIC_KEY` from `.env`, or use it.
-- [x] Decide whether `CLAUDE.md` should be committed (it's currently gitignored).
+- [ ] Add the `npm` ecosystem to `.github/dependabot.yml`, so devDependencies (TypeScript,
+      Prettier, attw, publint) get update PRs too. It currently only watches GitHub Actions.
 
 ## Not yet tested in practice
 
-- [ ] Against the live Future Ticketing API.
+- [ ] Against the live Future Ticketing API, in particular:
+    - [ ] Whether `updateCustomerAddress` accepts the `accountaddress` wrapping (the docs' text
+          says it does, their sample sends it flat), and whether `update_active_order` belongs
+          inside the address or next to `accountaddress`.
+    - [ ] The other `Account` changes made to match the docs: `POST` for adding an address,
+          the `AddressRequest` fields, `first_name` / `second_name` on account updates, and the
+          array-wrapped responses.
+    - [ ] The event search date formats: `start_date`, `end_date` and `close_sales_date` as
+          date-times, `schedule_generate_date` and `updated_since` as dates.
+    - [ ] Whether events send numbers and flags as strings, and `show_date`'s real type.
+    - [ ] The unversioned token path, `/oauth/token/{apiKey}/{privateKey}`.
 - [ ] In a SvelteKit app, both `vite dev` and a Cloudflare Workers build.
 - [ ] The README's Workers KV `tokenStore` example, against real `KVNamespace` types.
