@@ -457,13 +457,16 @@ npm run release                # release for real
 ```
 
 The release script must be run from an up-to-date, clean `main` branch while logged in to npm
-(`npm login`). It runs the type check, format check, tests and package lint, then asks which
-version to release, offering the next prerelease or stable version (and the current version if
-it isn't on npm yet). It then moves the entries under `## [Unreleased]` in `CHANGELOG.md` to a new
-`## [X.Y.Z] - YYYY-MM-DD` section, commits that with the version bump as `Release vX.Y.Z`, tags it
-`vX.Y.Z`, publishes to npm (prereleases under their id, e.g. `alpha`, stable versions under
-`latest`) and pushes the commit and tag. It stops if there's nothing under `## [Unreleased]`, so
-add changelog entries as you go.
+(`npm login`) and the GitHub CLI (`gh auth login`). It runs the type check, format check, tests
+and package lint, then asks which version to release, offering the next prerelease or stable
+version (and the current version if it isn't on npm yet). It then moves the entries under
+`## [Unreleased]` in `CHANGELOG.md` to a new `## [X.Y.Z] - YYYY-MM-DD` section, commits that
+with the version bump as `Release vX.Y.Z`, tags it `vX.Y.Z`, publishes to npm (prereleases under
+their id, e.g. `alpha`, stable versions under `latest`), pushes the commit and tag, and creates a
+GitHub release for the tag with that changelog section as its notes (marked as a pre-release
+for prerelease versions). It stops if there's nothing under `## [Unreleased]`, so add changelog
+entries as you go. If only the GitHub release fails, it prints the `gh` command to finish by
+hand.
 
 The entry point is `src/index.ts`; build output goes to `dist/`. All relative imports in `src/`
 must end in `.js` so the built package loads in plain Node.js.

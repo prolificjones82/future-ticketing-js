@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `npm run release` also creates a GitHub release for the new tag, with the version's
+  changelog section as its notes, marked as a pre-release for prerelease versions. It needs the
+  GitHub CLI (`gh`) to be logged in, and checks that before running anything.
+
 ## [1.0.0-alpha.3] - 2026-12-10
 
 ### Added

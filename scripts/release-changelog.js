@@ -40,3 +40,27 @@ export function releaseChangelog(text, version, date) {
         (rest === '' ? '' : `\n${rest}`)
     );
 }
+
+/**
+ * The entries released in `version`, without its heading, e.g. for GitHub release notes
+ *
+ * @param {string} text CHANGELOG.md
+ * @param {string} version e.g. `1.0.0-alpha.3`
+ * @returns {string}
+ * @throws {Error} when there's no section for `version`
+ */
+export function changelogSection(text, version) {
+    const heading = `## [${version}]`;
+    const start = text.indexOf(heading);
+    if (start === -1) {
+        throw new Error(`CHANGELOG.md has no section for ${version}.`);
+    }
+
+    const lineEnd = text.indexOf('\n', start);
+    if (lineEnd === -1) return '';
+
+    const bodyStart = lineEnd + 1;
+    const next = text.indexOf('\n## ', bodyStart);
+
+    return text.slice(bodyStart, next === -1 ? text.length : next).trim();
+}
