@@ -32,11 +32,11 @@ test('toEventSearchBody formats date params and preserves other params', () => {
 
     assert.deepEqual(toEventSearchBody(params, 'UTC'), {
         ...params,
-        start_date: '2026-10-01',
-        end_date: '2026-10-02',
-        close_sales_date: '2026-10-03',
+        start_date: '2026-10-01 09:05',
+        end_date: '2026-10-02 10:06',
+        close_sales_date: '2026-10-03 11:07',
         schedule_generate_date: '2026-10-04',
-        updated_since: '2026-10-05 13:09',
+        updated_since: '2026-10-05',
     });
     assert.deepEqual(toEventSearchBody({ name: 'Example event' }, 'UTC'), {
         name: 'Example event',

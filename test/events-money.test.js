@@ -208,9 +208,9 @@ test('event search Date params are sent as FT formatted strings', async () => {
             );
             assert.equal(api.requests[0].method, 'POST');
             assert.deepEqual(JSON.parse(api.requests[0].body), {
-                start_date: '2026-10-01',
-                close_sales_date: '2026-10-19',
-                updated_since: '2026-10-02 08:07',
+                start_date: '2026-10-01 09:05',
+                close_sales_date: '2026-10-19 23:59',
+                updated_since: '2026-10-02',
                 name: 'Example',
             });
         },

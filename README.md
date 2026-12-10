@@ -301,8 +301,10 @@ copy of your request, so the object you pass in isn't changed.
 | `listEvents(search?, page = 1, limit = 20, order = 'start_date')` | `POST /private/event/{page}/{limit}/{order}` |
 | `getEvent(eventId)`                                               | `GET /private/event/get/{eventId}`           |
 
-`Date` values in the `listEvents` search (e.g. `start_date`, `updated_since`) are converted to
-the API's date formats for you, in the API's time zone (see below).
+`Date` values in the `listEvents` search are converted to the formats in the API docs, in the
+API's time zone (see below): `start_date`, `end_date` and `close_sales_date` are sent as a date
+and time (`2026-10-20 19:00`), `schedule_generate_date` and `updated_since` as a date
+(`2026-10-20`).
 
 ### IDs and other URL values
 

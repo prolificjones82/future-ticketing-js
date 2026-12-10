@@ -31,10 +31,9 @@ check each fix against the live API before relying on it.
 - [x] `getEvent` calls `GET /private/event/get/{id}`. It isn't in the docs, but it exists and
       returns the same `{ event, event_product, stile }` shape as the documented
       `GET /private/event/entry/{id}`, so it stays as it is.
-- [ ] The search date formats are the wrong way round. The docs list `start_date`, `end_date`
-      and `close_sales_date` as date-times (their sample sends `Y-m-d H:i`), and
-      `updated_since` as a date (`YYYY-MM-DD`). `toEventSearchBody` sends the first three as
-      dates and `updated_since` as a date-time.
+- [x] Search dates follow the docs: `start_date`, `end_date` and `close_sales_date` are sent as
+      date-times (`Y-m-d H:i`), `schedule_generate_date` and `updated_since` as dates. Check
+      against the live API.
 - [ ] The docs list `datetime`, `open_sales_datetime`, `close_sales_datetime` and
       `close_postage_datetime` as required. Once the live API confirms they're always set,
       tighten them from `Date | null` to `Date`. The `prebook_*` fields aren't documented.

@@ -71,14 +71,21 @@ test('toEventSearchBody formats Date params in the given time zone', () => {
     const body = toEventSearchBody(
         {
             start_date: new Date(Date.UTC(2026, 9, 2, 23, 30)),
+            end_date: new Date(Date.UTC(2026, 9, 2, 23, 30)),
+            close_sales_date: new Date(Date.UTC(2026, 9, 2, 23, 30)),
+            schedule_generate_date: new Date(Date.UTC(2026, 9, 2, 23, 30)),
             updated_since: new Date(Date.UTC(2026, 9, 2, 23, 30)),
             name: 'Example',
         },
         'Europe/Dublin',
     );
 
-    assert.equal(body.start_date, '2026-10-03');
-    assert.equal(body.updated_since, '2026-10-03 00:30');
+    // Date-times for start/end/close sales, dates for schedule_generate_date / updated_since
+    assert.equal(body.start_date, '2026-10-03 00:30');
+    assert.equal(body.end_date, '2026-10-03 00:30');
+    assert.equal(body.close_sales_date, '2026-10-03 00:30');
+    assert.equal(body.schedule_generate_date, '2026-10-03');
+    assert.equal(body.updated_since, '2026-10-03');
     assert.equal(body.name, 'Example');
 });
 
@@ -162,11 +169,11 @@ test('Events reads the time zone from FUTURE_TICKETING_TIMEZONE', async () => {
             },
             async (calls) => {
                 const result = await events.listEvents({
-                    updated_since: new Date(Date.UTC(2026, 9, 2, 23, 30)),
+                    start_date: new Date(Date.UTC(2026, 9, 2, 23, 30)),
                 });
 
                 assert.equal(iso(result.data[0].datetime), '2026-10-20T18:00:00.000Z');
-                assert.equal(JSON.parse(calls[0].options.body).updated_since, '2026-10-03 00:30');
+                assert.equal(JSON.parse(calls[0].options.body).start_date, '2026-10-03 00:30');
             },
         );
     });
@@ -185,11 +192,11 @@ test('Events uses the configured time zone for responses and searches', async ()
         },
         async (calls) => {
             const result = await events.listEvents({
-                updated_since: new Date(Date.UTC(2026, 9, 2, 23, 30)),
+                start_date: new Date(Date.UTC(2026, 9, 2, 23, 30)),
             });
 
             assert.equal(iso(result.data[0].datetime), '2026-10-20T19:00:00.000Z');
-            assert.equal(JSON.parse(calls[0].options.body).updated_since, '2026-10-02 23:30');
+            assert.equal(JSON.parse(calls[0].options.body).start_date, '2026-10-02 23:30');
         },
     );
 });

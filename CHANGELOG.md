@@ -90,6 +90,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from the API's strings in the configured time zone. They were typed as `Date` but were
   actually strings. They are now typed `Date | null`, and are `null` for empty or `0000-00-00`
   values.
+- Event search dates now use the formats in the API docs: `start_date`, `end_date` and
+  `close_sales_date` are sent as date-times (`Y-m-d H:i`, previously dates), and
+  `updated_since` as a date (`Y-m-d`, previously a date-time).
 - `Date` values in event searches are now formatted in the configured time zone instead of the
   server's local time zone, so results no longer differ between servers (e.g. Cloudflare Workers
   run in UTC).

@@ -135,6 +135,10 @@ export const formatDate = (date: Date, format: string, timeZone: string): string
     return format.replace(/[YmdHi]/g, (token) => tokens[token] ?? token);
 };
 
+/**
+ * Format the search's Date params as the API docs specify: start / end / close sales as
+ * date-times, schedule_generate_date and updated_since as dates
+ */
 export const toEventSearchBody = (params: EventSearchParams, timeZone: string) => {
     const date = (value?: Date) =>
         value ? formatDate(value, FT_DATE_FORMAT, timeZone) : undefined;
@@ -143,11 +147,11 @@ export const toEventSearchBody = (params: EventSearchParams, timeZone: string) =
 
     return {
         ...params,
-        start_date: date(params.start_date),
-        end_date: date(params.end_date),
-        close_sales_date: date(params.close_sales_date),
+        start_date: dateTime(params.start_date),
+        end_date: dateTime(params.end_date),
+        close_sales_date: dateTime(params.close_sales_date),
         schedule_generate_date: date(params.schedule_generate_date),
-        updated_since: dateTime(params.updated_since),
+        updated_since: date(params.updated_since),
     };
 };
 
