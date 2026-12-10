@@ -63,7 +63,7 @@ export class Events extends PrivateClient {
      * `GET /private/event/get/{id}` isn't in the API docs, but it exists and returns the same
      * `{ event, event_product, stile }` shape as the documented `/private/event/entry/{id}`
      */
-    getEvent = async (eventId: string): Promise<SingleEventResponse> => {
+    getEvent = async (eventId: number | string): Promise<SingleEventResponse> => {
         const timeZone = this.getTimeZone();
         const money = this.getMoneyFormat();
         const id = numericPathSegment(eventId, 'eventId');

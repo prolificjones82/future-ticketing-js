@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `Account.updateCustomerAccount`, the customer address methods (`listCustomerAddresses`,
+  `getCustomerAddress`, `addCustomerAddress`, `updateCustomerAddress`) and `Events.getEvent`
+  take IDs as `number | string`, like the newer methods. Strings still work.
+
 ## [1.0.0-alpha.5] - 2026-12-10
 
 ### Changed

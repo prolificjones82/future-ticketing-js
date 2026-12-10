@@ -66,7 +66,7 @@ export class Account extends PrivateClient {
     };
 
     updateCustomerAccount = async (
-        customerId: string,
+        customerId: number | string,
         data: UpdateCustomerRequest,
     ): Promise<UpdatedResponse> => {
         const id = numericPathSegment(customerId, 'customerId');
@@ -81,7 +81,7 @@ export class Account extends PrivateClient {
     };
 
     listCustomerAddresses = async (
-        accountId: string,
+        accountId: number | string,
         page: number = 1,
         limit: number = 20,
         order: OrderDirection = 'asc',
@@ -101,7 +101,10 @@ export class Account extends PrivateClient {
     /**
      * @throws Error when the API returns no address
      */
-    getCustomerAddress = async (accountId: string, addressId: string): Promise<CustomerAddress> => {
+    getCustomerAddress = async (
+        accountId: number | string,
+        addressId: number | string,
+    ): Promise<CustomerAddress> => {
         const account = numericPathSegment(accountId, 'accountId');
         const address = numericPathSegment(addressId, 'addressId');
         await this.generateAuthHeaders();
@@ -114,7 +117,7 @@ export class Account extends PrivateClient {
     };
 
     addCustomerAddress = async (
-        accountId: string,
+        accountId: number | string,
         data: AddressRequest,
     ): Promise<AddCustomerAddressResponse> => {
         const account = numericPathSegment(accountId, 'accountId');
@@ -129,8 +132,8 @@ export class Account extends PrivateClient {
     };
 
     updateCustomerAddress = async (
-        accountId: string,
-        addressId: string,
+        accountId: number | string,
+        addressId: number | string,
         data: UpdateAddressRequest,
     ): Promise<UpdatedResponse> => {
         const account = numericPathSegment(accountId, 'accountId');
