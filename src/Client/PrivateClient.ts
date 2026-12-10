@@ -59,8 +59,7 @@ export abstract class PrivateClient extends Client implements AuthInterface {
 
         if (method !== 'get' && req) params.body = JSON.stringify(req);
 
-        const request = await fetch(url, params);
-        const response = normalisePagination(await this.parseResponse(request)) as {
+        const response = normalisePagination(await this.fetchResponse(url, params)) as {
             data?: unknown;
         } | null;
 

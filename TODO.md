@@ -10,12 +10,6 @@ check changes against the live API before relying on them.
       include breaking changes: the `Account` request and response types, the event search date
       formats and `FutureTicketingError`.
 
-## Client
-
-- [ ] Add a request timeout. A hung `fetch` waits forever, which on Cloudflare Workers uses up
-      the request's time limit. Add an optional `timeout` (and / or `signal`) to `ClientConfig`
-      and pass an `AbortSignal` to `fetch`.
-
 ## Events
 
 - [ ] `OrderEvent` is `keyof EventSearchParams`, so `listEvents` can be ordered by filter names

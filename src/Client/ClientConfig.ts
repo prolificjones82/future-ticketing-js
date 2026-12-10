@@ -33,6 +33,17 @@ export type ClientConfig = {
      * Defaults to en-GB.
      */
     locale?: string;
+    /**
+     * FUTURE_TICKETING_TIMEOUT. Abort any request (including reading its response) that takes
+     * longer than this many milliseconds, throwing a FutureTicketingError with status 0. No
+     * default.
+     */
+    timeout?: number;
+    /**
+     * Abort requests when this signal aborts, e.g. SvelteKit's `request.signal` so API calls stop
+     * when the visitor disconnects. The signal's reason (usually an AbortError) is rethrown.
+     */
+    signal?: AbortSignal;
     /** Where access tokens are cached. Defaults to a process-wide in-memory store. */
     tokenStore?: TokenStore;
 };

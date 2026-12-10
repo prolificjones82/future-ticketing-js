@@ -5,7 +5,17 @@ import { FutureTicketingError } from './FutureTicketingError.js';
 import { assertTimeZone } from '../Functions.js';
 import { MoneyFormat, resolveMoneyFormat } from '../Types/Money.js';
 
-type ConfigKey = Exclude<keyof ClientConfig, 'headers' | 'tokenStore'>;
+type ConfigKey = Exclude<keyof ClientConfig, 'headers' | 'tokenStore' | 'timeout' | 'signal'>;
+
+const TIMEOUT_ENV_NAME = 'FUTURE_TICKETING_TIMEOUT';
+
+/** Read an environment variable without assuming `process` exists (e.g. on Workers) */
+const readEnv = (name: string): string | undefined =>
+    (
+        globalThis as typeof globalThis & {
+            process?: { env?: Record<string, string | undefined> };
+        }
+    ).process?.env?.[name];
 
 const ENV_NAMES: Record<ConfigKey, string> = {
     baseUrl: 'FUTURE_TICKETING_BASE_URL',
@@ -23,6 +33,7 @@ export abstract class Client implements ConnectionInterface {
     private baseUrl: string;
     private version: string;
     private headers: HeadersInit;
+    private timeout: number | undefined;
 
     /**
      * @param config ClientConfig | null Values not given fall back to FUTURE_TICKETING_* env vars
@@ -31,6 +42,7 @@ export abstract class Client implements ConnectionInterface {
         this.config = config ?? {};
         this.baseUrl = this.requireConfig('baseUrl');
         this.version = this.requireConfig('version');
+        this.timeout = this.readTimeout();
         this.headers = this.mergeHeaders(
             {
                 'Cache-Control': 'no-cache',
@@ -62,15 +74,29 @@ export abstract class Client implements ConnectionInterface {
      * @returns string | undefined, when neither is set (or either is empty)
      */
     protected optionalConfig(key: ConfigKey): string | undefined {
-        const value =
-            this.config[key] ??
-            (
-                globalThis as typeof globalThis & {
-                    process?: { env?: Record<string, string | undefined> };
-                }
-            ).process?.env?.[ENV_NAMES[key]];
+        const value = this.config[key] ?? readEnv(ENV_NAMES[key]);
 
         return value || undefined;
+    }
+
+    /**
+     * Read the request timeout in milliseconds from the config or FUTURE_TICKETING_TIMEOUT
+     * @returns number | undefined when neither is set
+     * @throws Error when it isn't a positive whole number
+     */
+    private readTimeout(): number | undefined {
+        const raw = this.config.timeout ?? readEnv(TIMEOUT_ENV_NAME);
+        if (raw === undefined || raw === '') return undefined;
+
+        const timeout = typeof raw === 'number' ? raw : /^\d+$/.test(raw) ? Number(raw) : NaN;
+
+        if (!Number.isInteger(timeout) || timeout <= 0) {
+            throw new Error(
+                `Invalid "timeout" config or ${TIMEOUT_ENV_NAME} environment variable: expected a positive whole number of milliseconds.`,
+            );
+        }
+
+        return timeout;
     }
 
     /**
@@ -180,9 +206,41 @@ export abstract class Client implements ConnectionInterface {
         if (method.toLowerCase() !== 'get' && req) params.body = JSON.stringify(req);
 
         const requestPath = path.startsWith('/') ? path.slice(1) : path;
-        const request = await fetch(`${this.baseUrl}/${this.version}/${requestPath}`, params);
 
-        return (await this.parseResponse(request)) as T;
+        return (await this.fetchResponse(
+            `${this.baseUrl}/${this.version}/${requestPath}`,
+            params,
+        )) as T;
+    }
+
+    /**
+     * Fetch a URL and parse the response, applying the configured timeout and signal to both
+     * @param url string
+     * @param params RequestInit
+     * @returns any
+     * @throws FutureTicketingError, with status 0 when the timeout is reached
+     */
+    protected async fetchResponse(url: string, params: RequestInit): Promise<any> {
+        const timeoutSignal =
+            this.timeout === undefined ? undefined : AbortSignal.timeout(this.timeout);
+        const signals = [this.config.signal, timeoutSignal].filter(
+            (signal): signal is AbortSignal => signal !== undefined,
+        );
+        const signal = signals.length > 1 ? AbortSignal.any(signals) : signals[0];
+
+        try {
+            const request = await fetch(url, signal ? { ...params, signal } : params);
+            return await this.parseResponse(request);
+        } catch (error) {
+            if (timeoutSignal?.aborted && !this.config.signal?.aborted) {
+                throw new FutureTicketingError(
+                    `Future Ticketing API request timed out after ${this.timeout}ms`,
+                    0,
+                );
+            }
+
+            throw error;
+        }
     }
 
     /**

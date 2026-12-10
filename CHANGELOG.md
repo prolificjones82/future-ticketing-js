@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `timeout` config option / `FUTURE_TICKETING_TIMEOUT` environment variable (milliseconds, no
+  default). A request that takes longer, including reading its response, is aborted and throws
+  a `FutureTicketingError` with `status` `0`. An invalid value throws when the client is
+  created.
+- `signal` config option: an `AbortSignal` (e.g. SvelteKit's `request.signal`) that cancels
+  requests when it aborts. Its reason is rethrown unchanged.
 - `npm run release` moves the changelog's `## [Unreleased]` entries under a new
   `## [X.Y.Z] - YYYY-MM-DD` heading and includes `CHANGELOG.md` in the release commit. It stops
   if there are no unreleased entries. The changelog now has sections for `1.0.0-alpha.1` and

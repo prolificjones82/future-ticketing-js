@@ -34,9 +34,30 @@ value passed to the constructor takes precedence over its environment variable.
 | `timeZone`   | `FUTURE_TICKETING_TIMEZONE`    | `Events`; see [Dates and time zones](#dates-and-time-zones) |
 | `currency`   | `FUTURE_TICKETING_CURRENCY`    | Optional; see [Money](#money) (default `GBP`)               |
 | `locale`     | `FUTURE_TICKETING_LOCALE`      | Optional; see [Money](#money) (default `en-GB`)             |
+| `timeout`    | `FUTURE_TICKETING_TIMEOUT`     | Optional; see [Timeouts](#timeouts-and-cancelling) (ms)     |
+| `signal`     | —                              | Optional; see [Timeouts](#timeouts-and-cancelling)          |
 
 Environment variables are read from `process.env`. On runtimes where that isn't populated
 (such as Cloudflare Workers without `nodejs_compat`), pass the values to the constructor.
+
+### Timeouts and cancelling
+
+By default a request waits as long as the API takes. Set `timeout` (or
+`FUTURE_TICKETING_TIMEOUT`) to a number of milliseconds to abort any request, including the
+access token request and reading the response, that takes longer. It then throws a
+`FutureTicketingError` with `status` `0` (see [Errors](#errors)).
+
+Pass an `AbortSignal` as `signal` to cancel requests yourself. In SvelteKit, `request.signal`
+stops the API calls when the visitor disconnects:
+
+```ts
+export const load = async ({ request }) => {
+    const events = new Events({ ...config(), timeout: 10_000, signal: request.signal });
+    // ...
+};
+```
+
+When the signal aborts, its reason (usually an `AbortError`) is thrown as it is.
 
 ## Usage in Node.js
 
@@ -400,7 +421,8 @@ try {
 }
 ```
 
-The SDK doesn't retry failed requests, including `429`s. Errors from the access token request
+A request that reaches the [`timeout`](#timeouts-and-cancelling) throws a `FutureTicketingError`
+with `status` `0` and no `body`. The SDK doesn't retry failed requests, including `429`s. Errors from the access token request
 have the API key and private key removed from the message, and carry no `body`.
 
 Methods throw a plain `Error` before sending a request when a required setting is missing from
