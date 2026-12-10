@@ -90,6 +90,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from the API's strings in the configured time zone. They were typed as `Date` but were
   actually strings. They are now typed `Date | null`, and are `null` for empty or `0000-00-00`
   values.
+- Numbers and flags that the API sends as strings (e.g. `"id": "1"`, `"valid": "0"`) are
+  converted on events, products and entry data, so `valid: "0"` no longer reads as true. Paging
+  fields sent as strings (`"limit": "1"`, `"total": "145"`) are converted too, so event lists
+  keep their paging fields. `show_date` is now typed `string | number` and left as sent.
 - Event search dates now use the formats in the API docs: `start_date`, `end_date` and
   `close_sales_date` are sent as date-times (`Y-m-d H:i`, previously dates), and
   `updated_since` as a date (`Y-m-d`, previously a date-time).

@@ -2,6 +2,7 @@ import {
     EventBase,
     EventProduct,
     EventResponse,
+    SingleEventProduct,
     SingleEventResponse,
 } from '../Response/Types/Events.js';
 import { MoneyAmount } from './Money.js';
@@ -10,7 +11,18 @@ import { Stile } from './Stile.js';
 export type EventExpandType =
     'organiser' | 'artist' | 'sponsor' | 'voucher' | 'product_quantity_discount';
 
-export type ApiEventProduct = Omit<EventProduct, 'price' | 'cost' | 'vat' | 'discount'> & {
+/** The API sometimes sends numbers and flags as strings, e.g. `"1"` or `"0"` */
+type ApiValue<V> = V extends boolean
+    ? boolean | number | string
+    : V extends number
+      ? number | string
+      : V;
+
+type ApiFields<T> = { [K in keyof T]: ApiValue<T[K]> };
+
+export type ApiEventProduct = ApiFields<
+    Omit<EventProduct, 'price' | 'cost' | 'vat' | 'discount'>
+> & {
     price: MoneyAmount;
     cost: MoneyAmount;
     vat: MoneyAmount;
@@ -29,14 +41,13 @@ type EventDateField =
     | 'prebook_end_datetime'
     | 'prebook_expiry_datetime';
 
-export type ApiEventBase = Omit<EventBase, 'discount' | EventBaseDateField> &
+export type ApiEventBase = ApiFields<Omit<EventBase, 'discount' | EventBaseDateField>> &
     Record<EventBaseDateField, ApiDateTime> & {
         discount: MoneyAmount;
     };
 
-export type ApiEventResponse = Omit<
-    EventResponse,
-    'discount' | 'prebook_fee' | 'product' | EventDateField
+export type ApiEventResponse = ApiFields<
+    Omit<EventResponse, 'discount' | 'prebook_fee' | 'product' | EventDateField>
 > &
     Record<EventDateField, ApiDateTime> & {
         discount: MoneyAmount;
@@ -44,11 +55,17 @@ export type ApiEventResponse = Omit<
         product: ApiEventProduct[];
     };
 
-export type ApiStile = Omit<Stile, 'group_date'> & {
+export type ApiStile = ApiFields<Omit<Stile, 'group_date'>> & {
     group_date: ApiDateTime;
 };
 
-export type ApiSingleEventResponse = Omit<SingleEventResponse, 'event' | 'stile'> & {
+export type ApiSingleEventProduct = ApiFields<SingleEventProduct>;
+
+export type ApiSingleEventResponse = Omit<
+    SingleEventResponse,
+    'event' | 'event_product' | 'stile'
+> & {
     event: ApiEventBase[];
+    event_product: ApiSingleEventProduct[];
     stile: ApiStile[];
 };

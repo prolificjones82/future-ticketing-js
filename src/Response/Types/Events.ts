@@ -16,7 +16,8 @@ export type EventBase = {
     eticket_content: string;
     ticket_content: string;
     allow_eticket: number;
-    show_date: number;
+    /** Left as the API sends it: documented as a string, sample sends "" */
+    show_date: string | number;
     sales_closed_text: string;
     max_ticket: number;
     valid: boolean;

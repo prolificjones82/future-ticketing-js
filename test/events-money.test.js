@@ -282,3 +282,30 @@ test('Events reject an invalid currency or locale before calling the API', async
         });
     }
 });
+
+test('event lists keep their paging fields when the API sends them as strings', async () => {
+    const events = new Events();
+    events.generateAuthHeaders = async () => {};
+
+    await withMockApi(
+        {
+            'POST /v1/private/event/1/20/start_date': {
+                data: [singleEvent('0').event[0]].map((event) => ({
+                    ...event,
+                    prebook_fee: '0',
+                    product: [],
+                })),
+                currentpage: 1,
+                limit: '1',
+                total: '145',
+            },
+        },
+        async () => {
+            const result = await events.listEvents();
+            assert.equal(result.currentpage, 1);
+            assert.equal(result.limit, 1);
+            assert.equal(result.total, 145);
+            assert.equal(result.data[0].name, 'Example Event');
+        },
+    );
+});

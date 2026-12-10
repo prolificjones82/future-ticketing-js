@@ -315,8 +315,12 @@ is sent, so input taken from a URL or form can't change which endpoint is called
 
 ### Responses
 
-- List methods return `{ data, currentpage, limit, total }` (`current_page` from the API is
-  renamed to `currentpage`).
+- List methods return `{ data, currentpage, limit, total }`. `current_page` from the API is
+  renamed to `currentpage`, and paging fields sent as strings are converted to numbers.
+- The API sometimes sends numbers and flags as strings (`"1"`, `"0"`). On events, products and
+  entry data the SDK converts the documented numeric fields to numbers and the flags
+  (`featured`, `valid`, `archived`, `mandatory`) to booleans: `true`, `1` and `"1"` are true,
+  anything else is false. `show_date` is left as the API sends it.
 - Other private methods return the API's `data` object directly, or the single result described
   above.
 - Monetary fields on events and products (`discount`, `prebook_fee`, `price`, `cost`, `vat`)

@@ -1,5 +1,12 @@
 import { PaginatedResponse } from './Response/PaginatedResponse.js';
-import { EventBase, EventResponse, SingleEventResponse } from './Response/Types/Events.js';
+import {
+    EventBase,
+    EventProduct,
+    EventResponse,
+    SingleEventProduct,
+    SingleEventResponse,
+} from './Response/Types/Events.js';
+import { Stile } from './Types/Stile.js';
 import { ApiEventBase, ApiEventResponse, ApiSingleEventResponse } from './Types/Events.js';
 import { Money, MoneyFormat } from './Types/Money.js';
 import { EventSearchParams } from './Request/Events.js';
@@ -155,12 +162,61 @@ export const toEventSearchBody = (params: EventSearchParams, timeZone: string) =
     };
 };
 
+/** A numeric string becomes a number; anything else is left as it is */
+const toApiNumber = (value: unknown): unknown =>
+    typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))
+        ? Number(value)
+        : value;
+
+/** `true`, `1` and `"1"` are true and anything else is false; a missing value is left missing */
+const toApiFlag = (value: unknown): unknown =>
+    value === undefined || value === null ? value : value === true || value === 1 || value === '1';
+
+/**
+ * Convert the listed fields of an API object, which may arrive as strings (e.g. `"1"`, `"0"`),
+ * to numbers and booleans. Other fields are copied unchanged.
+ */
+const withApiTypes = (
+    value: object,
+    numbers: readonly string[],
+    flags: readonly string[] = [],
+): Record<string, unknown> => {
+    const result: Record<string, unknown> = { ...value };
+
+    for (const key of numbers) {
+        if (key in result) result[key] = toApiNumber(result[key]);
+    }
+    for (const key of flags) {
+        if (key in result) result[key] = toApiFlag(result[key]);
+    }
+
+    return result;
+};
+
+const EVENT_NUMBERS = ['id', 'internal_id', 'allow_eticket', 'max_ticket'] as const;
+const EVENT_FLAGS = ['featured', 'valid', 'archived'] as const;
+const PRODUCT_NUMBERS = ['event_id', 'product_id', 'stock', 'available', 'used'] as const;
+const PRODUCT_FLAGS = ['valid', 'mandatory'] as const;
+const ENTRY_PRODUCT_NUMBERS = [
+    'event_id',
+    'product_id',
+    'scanned',
+    'not_scanned',
+    'total_sold',
+    'event_specific_product',
+] as const;
+const STILE_NUMBERS = ['scanned', 'child'] as const;
+const PAGING_NUMBERS = ['currentpage', 'limit', 'total'] as const;
+
 export const toEventBase = (
     event: ApiEventBase,
     timeZone: string,
     money: MoneyFormat,
 ): EventBase => ({
-    ...event,
+    ...(withApiTypes(event, EVENT_NUMBERS, EVENT_FLAGS) as Omit<
+        EventBase,
+        'datetime' | 'open_sales_datetime' | 'close_sales_datetime' | 'close_postage_datetime'
+    >),
     datetime: parseApiDateTime(event.datetime, timeZone),
     open_sales_datetime: parseApiDateTime(event.open_sales_datetime, timeZone),
     close_sales_datetime: parseApiDateTime(event.close_sales_datetime, timeZone),
@@ -181,7 +237,10 @@ export const toEventResponse = (
         prebook_expiry_datetime: parseApiDateTime(event.prebook_expiry_datetime, timeZone),
         prebook_fee: new Money(event.prebook_fee, money),
         product: event.product.map((product) => ({
-            ...product,
+            ...(withApiTypes(product, PRODUCT_NUMBERS, PRODUCT_FLAGS) as Omit<
+                EventProduct,
+                'price' | 'cost' | 'vat' | 'discount'
+            >),
             price: new Money(product.price, money),
             cost: new Money(product.cost, money),
             vat: new Money(product.vat, money),
@@ -197,8 +256,11 @@ export const toSingleEventResponse = (
 ): SingleEventResponse => ({
     ...response,
     event: response.event.map((event) => toEventBase(event, timeZone, money)),
+    event_product: response.event_product.map(
+        (product) => withApiTypes(product, ENTRY_PRODUCT_NUMBERS) as SingleEventProduct,
+    ),
     stile: response.stile.map((stile) => ({
-        ...stile,
+        ...(withApiTypes(stile, STILE_NUMBERS) as Omit<Stile, 'group_date'>),
         group_date: parseApiDateTime(stile.group_date, timeZone),
     })),
 });
@@ -273,19 +335,25 @@ export const withNumericId = <T extends { id: number | string }>(value: T): T & 
 });
 
 /**
- * Some list endpoints (e.g. customer addresses) send `current_page` instead of `currentpage`.
- * Rename it so every paginated response has the same shape.
+ * Give every paginated response the same shape: some list endpoints (e.g. customer addresses)
+ * send `current_page` instead of `currentpage`, and some send `limit` / `total` as strings.
  */
 export const normalisePagination = (value: unknown): unknown => {
     if (
         typeof value !== 'object' ||
         value === null ||
-        !('current_page' in value) ||
-        'currentpage' in value
+        !('data' in value) ||
+        !Array.isArray(value.data)
     ) {
         return value;
     }
 
-    const { current_page, ...rest } = value as Record<string, unknown>;
-    return { currentpage: current_page, ...rest };
+    let result = value as Record<string, unknown>;
+
+    if ('current_page' in result && !('currentpage' in result)) {
+        const { current_page, ...rest } = result;
+        result = { currentpage: current_page, ...rest };
+    }
+
+    return 'currentpage' in result ? withApiTypes(result, PAGING_NUMBERS) : result;
 };

@@ -37,10 +37,10 @@ check each fix against the live API before relying on it.
 - [ ] The docs list `datetime`, `open_sales_datetime`, `close_sales_datetime` and
       `close_postage_datetime` as required. Once the live API confirms they're always set,
       tighten them from `Date | null` to `Date`. The `prebook_*` fields aren't documented.
-- [ ] The response samples send numbers and booleans as strings (`"id": "1"`,
-      `"valid": "0"`, `"limit": "1"`, `"total": "145"`). If the live API does this, the types are
-      wrong, and `isPaginatedResponse` (which needs numeric `limit` / `total`) fails for event
-      lists too. Check this first, because the paging fixes above depend on it.
+- [x] Numbers and flags sent as strings (`"id": "1"`, `"valid": "0"`, `"limit": "1"`) are
+      converted on events, products, entry data and paging fields, so both forms work.
+      `show_date` is left as the API sends it (`string | number`); check its real type on the
+      live API.
 
 ### Auth and errors
 
