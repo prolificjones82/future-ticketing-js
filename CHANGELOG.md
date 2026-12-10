@@ -1,0 +1,64 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- `ClientConfig`: clients now accept `baseUrl`, `version`, `apiKey`, `privateKey`,
+  `clientUUID`, `headers` and `tokenStore` in the constructor. Any value not given falls
+  back to its `FUTURE_TICKETING_*` environment variable, so existing setups keep working.
+  This allows use on Cloudflare Workers and other runtimes where `process.env` isn't
+  populated (e.g. pass values from SvelteKit's `$env/dynamic/private`).
+- `TokenStore` interface and `MemoryTokenStore` for caching API access tokens. Pass a custom
+  `tokenStore` (e.g. backed by Workers KV) to share one token across server instances.
+- `PrivateClient.clearTokenCache()` to clear the default in-memory token cache.
+- Declaration maps and source maps, with `src/` included in the package so editors can jump to
+  the TypeScript source.
+- `prepare` script, so the package is built when installed from a Git repository.
+- `lint:package` script (publint and Are the Types Wrong?), also run in CI.
+- `release` script (`npm run release`): checks, tests and builds, asks which version to release,
+  commits and tags the bump, publishes to npm under the matching dist-tag and pushes. Supports
+  `--dry-run`. `prepublishOnly` also runs the tests before any publish.
+
+### Changed
+
+- **Breaking:** the package is renamed to `@prolificjones82/future-ticketing-js` and is
+  published to npm.
+- **Breaking:** requires Node.js 22 or later.
+- The `exports` map uses the `default` condition instead of `import`, and also exposes
+  `./package.json`. The package is marked `sideEffects: false`.
+- **Breaking:** `generateAuthHeaders()` is now async and returns `Promise<void>`. Code that
+  calls or overrides it must `await` it.
+- **Breaking:** access tokens are no longer stored in `sessionStorage`. By default they are
+  cached in memory, shared by every client in the same process / isolate and keyed by API
+  key, until they expire.
+- **Breaking:** the constructor's first argument is now a `ClientConfig` object instead of
+  `HeadersInit` (which was previously ignored). Pass headers as `{ headers }`.
+- API errors are now detected from the HTTP status: a non-2xx response throws with the API's
+  `message` (or the status code), a non-JSON body throws a clear error, and a JSON body with
+  `ok: false` throws. Previously a body with a truthy `ok` field threw.
+- Missing configuration errors now name both the config key and the environment variable.
+
+### Removed
+
+- **Breaking:** the `TOKEN_EXPIRY_SESSION_KEY` constant, which is no longer used now that tokens
+  aren't stored in `sessionStorage`.
+
+### Fixed
+
+- The built package can now be imported in plain Node.js and other runtimes that load ES modules
+  directly (e.g. Vite's SSR dev server). Previously `dist/` contained extensionless and
+  directory imports, which failed with `ERR_UNSUPPORTED_DIR_IMPORT`.
+- Private API calls now send the `Authorization: Bearer <token>` header. Previously the
+  token was never awaited and the header was never stored, so requests went out
+  unauthenticated.
+- A valid cached access token is now reused instead of a new one being requested on every
+  call.
+- Token expiry now keeps the full date and time instead of only the date.
+- Private clients now work in server runtimes (Node.js, Cloudflare Workers), which have no
+  `sessionStorage`.

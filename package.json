@@ -1,14 +1,14 @@
 {
-    "name": "future-ticketing",
+    "name": "@prolificjones82/future-ticketing-js",
     "version": "1.0.0-alpha.1",
     "description": "Future Ticketing JS SDK",
-    "homepage": "https://github.com/prolificjones82/future-ticketing#readme",
+    "homepage": "https://github.com/prolificjones82/future-ticketing-js#readme",
     "bugs": {
-        "url": "https://github.com/prolificjones82/future-ticketing/issues"
+        "url": "https://github.com/prolificjones82/future-ticketing-js/issues"
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/prolificjones82/future-ticketing.git"
+        "url": "git+https://github.com/prolificjones82/future-ticketing-js.git"
     },
     "license": "GPL-3.0-or-later",
     "author": "Lee Jones <mail@leejones.me.uk>",
@@ -18,22 +18,37 @@
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
-            "import": "./dist/index.js"
-        }
+            "default": "./dist/index.js"
+        },
+        "./package.json": "./package.json"
     },
     "files": [
-        "dist"
+        "dist",
+        "src"
     ],
+    "sideEffects": false,
+    "engines": {
+        "node": ">=22"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
     "scripts": {
+        "prepare": "npm run build",
+        "prepublishOnly": "npm test",
         "start": "tsc -p tsconfig.json --watch",
         "build": "tsc -p tsconfig.json",
         "check": "tsc --noEmit -p tsconfig.json",
-        "test": "npm run build && node --import ./test/register-loader.js --test test/*.test.js",
+        "test": "npm run build && node --test test/*.test.js",
+        "lint:package": "npm run build && publint && attw --pack --profile esm-only",
+        "release": "node scripts/release.js",
         "format": "prettier --write .",
         "format:check": "prettier --check ."
     },
     "devDependencies": {
+        "@arethetypeswrong/cli": "^0.18.5",
         "prettier": "^3.6.2",
+        "publint": "^0.3.25",
         "typescript": "^5.9.3"
     }
 }

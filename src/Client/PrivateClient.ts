@@ -1,11 +1,22 @@
-import { TOKEN_EXPIRY_SESSION_KEY, TOKEN_SESSION_KEY } from '../Constants';
-import { FutureTicketingRequest } from '../Request/FutureTicketingRequest';
-import { Client } from './Client';
-import { AuthInterface } from './Interface/AuthInterface';
-import { TokenResponse } from '../Response/Types/TokenResponse';
-import { isPaginatedResponse } from '../Functions';
+import { TOKEN_SESSION_KEY } from '../Constants.js';
+import { FutureTicketingRequest } from '../Request/FutureTicketingRequest.js';
+import { Client } from './Client.js';
+import { AuthInterface } from './Interface/AuthInterface.js';
+import { TokenResponse } from '../Response/Types/TokenResponse.js';
+import { isPaginatedResponse } from '../Functions.js';
+import { MemoryTokenStore, TokenStore } from './TokenStore.js';
+
+/** Shared by every PrivateClient in this process / isolate that has no custom tokenStore */
+const defaultTokenStore = new MemoryTokenStore();
 
 export abstract class PrivateClient extends Client implements AuthInterface {
+    /**
+     * Clear the default in-memory token cache, forcing new tokens to be requested
+     */
+    static clearTokenCache(): void {
+        defaultTokenStore.clear();
+    }
+
     /**
      * Make API Request
      * @param method string
@@ -34,13 +45,9 @@ export abstract class PrivateClient extends Client implements AuthInterface {
             `${this.getBaseUrl()}/${this.getVersion()}/${requestPath}`,
             params,
         );
-        const response = await request.json();
+        const response = await this.parseResponse(request);
 
-        if (response.ok) {
-            throw new Error(response.message || 'Unknown API Error');
-        }
-
-        if (response.data && !isPaginatedResponse(response)) {
+        if (response?.data && !isPaginatedResponse(response)) {
             return response.data as T;
         }
 
@@ -52,45 +59,27 @@ export abstract class PrivateClient extends Client implements AuthInterface {
      * @returns string
      */
     private getPrivateKey(): string {
-        const privateKey = (
-            globalThis as typeof globalThis & {
-                process?: { env?: Record<string, string | undefined> };
-            }
-        ).process?.env?.FUTURE_TICKETING_PRIVATE_KEY;
+        return this.requireConfig('privateKey');
+    }
 
-        if (!privateKey) {
-            throw new Error('FUTURE_TICKETING_PRIVATE_KEY environment variable is required.');
-        }
-
-        return privateKey;
+    private getTokenStore(): TokenStore {
+        return this.config.tokenStore ?? defaultTokenStore;
     }
 
     async getAccessToken(): Promise<string | null> {
-        const currentTokenExpiry = sessionStorage.getItem(TOKEN_EXPIRY_SESSION_KEY);
+        const store = this.getTokenStore();
+        const key = `${TOKEN_SESSION_KEY}:${this.getApiKey()}`;
+        const cached = await store.get(key);
 
-        if (
-            currentTokenExpiry &&
-            Math.floor(new Date(currentTokenExpiry).getTime() / 1000) <=
-                Math.floor(new Date().getTime() / 1000)
-        ) {
-            sessionStorage.removeItem(TOKEN_SESSION_KEY);
-            sessionStorage.removeItem(TOKEN_EXPIRY_SESSION_KEY);
-        } else {
-            sessionStorage.removeItem(TOKEN_SESSION_KEY);
-            sessionStorage.removeItem(TOKEN_EXPIRY_SESSION_KEY);
+        // A missing or unparseable expiry (NaN) is treated as expired
+        if (cached?.token && cached.expiresAt > Date.now()) {
+            return cached.token;
         }
 
-        const currentToken = sessionStorage.getItem(TOKEN_SESSION_KEY);
-        if (currentToken) {
-            return currentToken;
-        }
+        const { token, expire } = await this.requestAccessToken();
+        await store.set(key, { token, expiresAt: new Date(expire).getTime() });
 
-        const req = await this.requestAccessToken();
-        const expiry = new Date(req.expire);
-        sessionStorage.setItem(TOKEN_SESSION_KEY, req.token);
-        sessionStorage.setItem(TOKEN_EXPIRY_SESSION_KEY, expiry.toDateString());
-
-        return sessionStorage.getItem(TOKEN_SESSION_KEY) ?? null;
+        return token ?? null;
     }
 
     async requestAccessToken(): Promise<TokenResponse> {
@@ -100,8 +89,8 @@ export abstract class PrivateClient extends Client implements AuthInterface {
         );
     }
 
-    generateAuthHeaders(): void {
-        const token = this.getAccessToken();
+    async generateAuthHeaders(): Promise<void> {
+        const token = await this.getAccessToken();
         if (!token) {
             throw new Error('No API Access Token');
         }

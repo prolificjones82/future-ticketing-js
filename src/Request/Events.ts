@@ -1,5 +1,5 @@
-import { EventExpandType } from '../Types/Events';
-import { FutureTicketingRequest } from './FutureTicketingRequest';
+import { EventExpandType } from '../Types/Events.js';
+import { FutureTicketingRequest } from './FutureTicketingRequest.js';
 
 export interface EventSearchParams extends FutureTicketingRequest {
     start_date?: Date;

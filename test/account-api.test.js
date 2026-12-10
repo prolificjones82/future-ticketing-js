@@ -32,7 +32,7 @@ async function withFetchResponse(responseJson, run) {
 
     globalThis.fetch = async (url, options) => {
         calls.push({ url, options });
-        return { json: async () => responseJson };
+        return new Response(JSON.stringify(responseJson));
     };
 
     try {
@@ -44,7 +44,7 @@ async function withFetchResponse(responseJson, run) {
 
 function createPrivateAccount() {
     const account = new Account();
-    account.generateAuthHeaders = () => {};
+    account.generateAuthHeaders = async () => {};
     return account;
 }
 
@@ -90,7 +90,6 @@ test('Account methods send expected API requests', async () => {
             method: 'get',
             path: '/private/account/account-1/address/2/15/desc',
             response: {
-                ok: false,
                 data: [accountAddress],
                 currentpage: 2,
                 limit: 15,
@@ -119,7 +118,7 @@ test('Account methods send expected API requests', async () => {
     ];
 
     for (const { call, method, path, body, response } of cases) {
-        await withFetchResponse({ ok: false, data: response }, async (calls) => {
+        await withFetchResponse({ data: response }, async (calls) => {
             assert.deepEqual(await call(), response);
             assert.equal(calls.length, 1);
             assert.equal(
@@ -138,7 +137,6 @@ test('Account methods send expected API requests', async () => {
 test('Account address listing preserves paginated response metadata', async () => {
     const account = createPrivateAccount();
     const paginatedResponse = {
-        ok: false,
         data: [accountAddress],
         currentpage: 1,
         limit: 20,

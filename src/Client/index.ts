@@ -1,2 +1,4 @@
-export * from './Client';
-export * from './PrivateClient';
+export * from './Client.js';
+export * from './PrivateClient.js';
+export * from './ClientConfig.js';
+export * from './TokenStore.js';

@@ -1,4 +1,4 @@
-import { TokenResponse } from '../../Response/Types/TokenResponse';
+import { TokenResponse } from '../../Response/Types/TokenResponse.js';
 
 export interface AuthInterface {
     /**
@@ -14,5 +14,5 @@ export interface AuthInterface {
     /**
      * Generate Auth Headers
      */
-    generateAuthHeaders(): void;
+    generateAuthHeaders(): Promise<void>;
 }

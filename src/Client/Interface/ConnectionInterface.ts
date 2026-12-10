@@ -1,4 +1,4 @@
-import { FutureTicketingRequest } from '../../Request/FutureTicketingRequest';
+import { FutureTicketingRequest } from '../../Request/FutureTicketingRequest.js';
 
 export interface ConnectionInterface {
     /**

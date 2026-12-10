@@ -1,11 +1,11 @@
-import { FutureTicketingRequest } from '../Request/FutureTicketingRequest';
+import { FutureTicketingRequest } from '../Request/FutureTicketingRequest.js';
 import {
     EventBase,
     EventProduct,
     EventResponse,
     SingleEventResponse,
-} from '../Response/Types/Events';
-import { MoneyAmount } from './Money';
+} from '../Response/Types/Events.js';
+import { MoneyAmount } from './Money.js';
 
 export type EventExpandType =
     'organiser' | 'artist' | 'sponsor' | 'voucher' | 'product_quantity_discount';

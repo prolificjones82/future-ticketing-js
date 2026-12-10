@@ -1,11 +1,11 @@
-import { PrivateClient } from '../Client';
-import { PaginatedResponse } from '../Response/PaginatedResponse';
-import { EventResponse, SingleEventResponse } from '../Response/Types/Events';
-import { ApiEventResponse, ApiSingleEventResponse } from '../Types/Events';
-import { OrderEvent } from '../Types/Ordering';
-import { Money } from '../Types/Money';
-import { toEventResponse, toEventSearchBody } from '../Functions';
-import { EventSearchParams } from '../Request/Events';
+import { PrivateClient } from '../Client/index.js';
+import { PaginatedResponse } from '../Response/PaginatedResponse.js';
+import { EventResponse, SingleEventResponse } from '../Response/Types/Events.js';
+import { ApiEventResponse, ApiSingleEventResponse } from '../Types/Events.js';
+import { OrderEvent } from '../Types/Ordering.js';
+import { Money } from '../Types/Money.js';
+import { toEventResponse, toEventSearchBody } from '../Functions.js';
+import { EventSearchParams } from '../Request/Events.js';
 
 export class Events extends PrivateClient {
     listEvents = async (
@@ -14,7 +14,7 @@ export class Events extends PrivateClient {
         limit: number = 20,
         order: OrderEvent = 'start_date',
     ): Promise<PaginatedResponse<EventResponse>> => {
-        this.generateAuthHeaders();
+        await this.generateAuthHeaders();
         const response = await this.makeRequest<PaginatedResponse<ApiEventResponse>>(
             'post',
             `/private/event/${page}/${limit}/${String(order)}`,
@@ -28,7 +28,7 @@ export class Events extends PrivateClient {
     };
 
     getEvent = async (eventId: string): Promise<SingleEventResponse> => {
-        this.generateAuthHeaders();
+        await this.generateAuthHeaders();
         const response = await this.makeRequest<ApiSingleEventResponse>(
             'get',
             `/private/event/get/${eventId}`,

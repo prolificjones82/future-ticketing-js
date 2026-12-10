@@ -1,38 +1,60 @@
-import { FutureTicketingRequest } from '../Request/FutureTicketingRequest';
-import { ConnectionInterface } from './Interface/ConnectionInterface';
+import { FutureTicketingRequest } from '../Request/FutureTicketingRequest.js';
+import { ClientConfig } from './ClientConfig.js';
+import { ConnectionInterface } from './Interface/ConnectionInterface.js';
+
+type ConfigKey = Exclude<keyof ClientConfig, 'headers' | 'tokenStore'>;
+
+const ENV_NAMES: Record<ConfigKey, string> = {
+    baseUrl: 'FUTURE_TICKETING_BASE_URL',
+    version: 'FUTURE_TICKETING_VERSION',
+    apiKey: 'FUTURE_TICKETING_API_KEY',
+    privateKey: 'FUTURE_TICKETING_PRIVATE_KEY',
+    clientUUID: 'FUTURE_TICKETING_CLIENT_UUID',
+};
 
 export abstract class Client implements ConnectionInterface {
+    protected readonly config: ClientConfig;
     private baseUrl: string;
     private version: string;
     private headers: HeadersInit;
 
-    constructor(headers: HeadersInit | null) {
-        const baseUrl = (
-            globalThis as typeof globalThis & {
-                process?: { env?: Record<string, string | undefined> };
-            }
-        ).process?.env?.FUTURE_TICKETING_BASE_URL;
+    /**
+     * @param config ClientConfig | null Values not given fall back to FUTURE_TICKETING_* env vars
+     */
+    constructor(config: ClientConfig | null = null) {
+        this.config = config ?? {};
+        this.baseUrl = this.requireConfig('baseUrl');
+        this.version = this.requireConfig('version');
+        this.headers = this.mergeHeaders(
+            {
+                'Cache-Control': 'no-cache',
+                'Content-Type': 'application/json',
+            },
+            this.config.headers ?? {},
+        );
+    }
 
-        if (!baseUrl) {
-            throw new Error('FUTURE_TICKETING_BASE_URL environment variable is required.');
+    /**
+     * Read a config value, falling back to its environment variable
+     * @param key ConfigKey
+     * @returns string
+     * @throws Error
+     */
+    protected requireConfig(key: ConfigKey): string {
+        const envName = ENV_NAMES[key];
+        const value =
+            this.config[key] ??
+            (
+                globalThis as typeof globalThis & {
+                    process?: { env?: Record<string, string | undefined> };
+                }
+            ).process?.env?.[envName];
+
+        if (!value) {
+            throw new Error(`Missing "${key}" config or ${envName} environment variable.`);
         }
 
-        const apiVersion = (
-            globalThis as typeof globalThis & {
-                process?: { env?: Record<string, string | undefined> };
-            }
-        ).process?.env?.FUTURE_TICKETING_VERSION;
-
-        if (!apiVersion) {
-            throw new Error('FUTURE_TICKETING_VERSION environment variable is required.');
-        }
-
-        this.baseUrl = baseUrl;
-        this.version = apiVersion;
-        this.headers = {
-            'Cache-Control': 'no-cache',
-            'Content-Type': 'application/json',
-        } as HeadersInit;
+        return value;
     }
 
     /**
@@ -60,7 +82,8 @@ export abstract class Client implements ConnectionInterface {
     }
 
     setHeaders(headers: HeadersInit): HeadersInit {
-        return this.mergeHeaders(this.headers, headers);
+        this.headers = this.mergeHeaders(this.headers, headers);
+        return this.headers;
     }
 
     /**
@@ -69,31 +92,11 @@ export abstract class Client implements ConnectionInterface {
      * @throws Error
      */
     getApiKey(): string {
-        const apiKey = (
-            globalThis as typeof globalThis & {
-                process?: { env?: Record<string, string | undefined> };
-            }
-        ).process?.env?.FUTURE_TICKETING_API_KEY;
-
-        if (!apiKey) {
-            throw new Error('FUTURE_TICKETING_API_KEY environment variable is required.');
-        }
-
-        return apiKey;
+        return this.requireConfig('apiKey');
     }
 
     getClientUUID(): string {
-        const clientUUID = (
-            globalThis as typeof globalThis & {
-                process?: { env?: Record<string, string | undefined> };
-            }
-        ).process?.env?.FUTURE_TICKETING_CLIENT_UUID;
-
-        if (!clientUUID) {
-            throw new Error('FUTURE_TICKETING_CLIENT_UUID environment variable is required.');
-        }
-
-        return clientUUID;
+        return this.requireConfig('clientUUID');
     }
 
     /**
@@ -139,12 +142,42 @@ export abstract class Client implements ConnectionInterface {
 
         const requestPath = path.startsWith('/') ? path.slice(1) : path;
         const request = await fetch(`${this.baseUrl}/${this.version}/${requestPath}`, params);
-        const response = await request.json();
 
-        if (response.ok) {
+        return (await this.parseResponse(request)) as T;
+    }
+
+    /**
+     * Parse an API response body, throwing on HTTP errors, non-JSON bodies and `ok: false`
+     * @param request Response
+     * @returns any
+     * @throws Error
+     */
+    protected async parseResponse(request: Response): Promise<any> {
+        const text = await request.text();
+        let response: any;
+
+        try {
+            response = text === '' ? null : JSON.parse(text);
+        } catch {
+            if (!request.ok) {
+                throw new Error(`Future Ticketing API request failed (HTTP ${request.status})`);
+            }
+
+            throw new Error(
+                `Future Ticketing API returned a non-JSON response (HTTP ${request.status})`,
+            );
+        }
+
+        if (!request.ok) {
+            throw new Error(
+                response?.message || `Future Ticketing API request failed (HTTP ${request.status})`,
+            );
+        }
+
+        if (response?.ok === false) {
             throw new Error(response.message || 'Unknown API Error');
         }
 
-        return response as T;
+        return response;
     }
 }

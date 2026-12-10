@@ -1,4 +1,4 @@
-import { CustomerAddress } from '../../Types/Address';
+import { CustomerAddress } from '../../Types/Address.js';
 
 export type RegisterCustomerResponse = {
     created: boolean;

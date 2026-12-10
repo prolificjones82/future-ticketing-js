@@ -1,16 +1,16 @@
-import { Client } from '../Client';
+import { Client } from '../Client/index.js';
 import {
     ForgottenPasswordResponse,
     RegisterCustomerResponse,
     ResetPasswordResponse,
-} from '../Response/Types/Account';
-import { TokenResponse } from '../Response/Types/TokenResponse';
+} from '../Response/Types/Account.js';
+import { TokenResponse } from '../Response/Types/TokenResponse.js';
 import {
     ForgottenPasswordRequest,
     LoginCustomerRequest,
     RegisterCustomerRequest,
     ResetPasswordRequest,
-} from '../Request/Account';
+} from '../Request/Account.js';
 
 export class AccountPublic extends Client {
     loginCustomer = async (data: LoginCustomerRequest): Promise<TokenResponse> => {

@@ -1,22 +1,22 @@
-import { PrivateClient } from '../Client';
+import { PrivateClient } from '../Client/index.js';
 import {
     AddCustomerAddressResponse,
     GetCustomerAddressResponse,
     UpdatedPasswordResponse,
     UpdatedResponse,
-} from '../Response/Types/Account';
+} from '../Response/Types/Account.js';
 import {
     AccountAddressRequest,
     ChangePasswordRequest,
     UpdateCustomerRequest,
-} from '../Request/Account';
-import { CustomerAddress } from '../Types/Address';
-import { PaginatedResponse } from '../Response/PaginatedResponse';
-import { OrderDirection } from '../Types/Ordering';
+} from '../Request/Account.js';
+import { CustomerAddress } from '../Types/Address.js';
+import { PaginatedResponse } from '../Response/PaginatedResponse.js';
+import { OrderDirection } from '../Types/Ordering.js';
 
 export class Account extends PrivateClient {
     changePassword = async (data: ChangePasswordRequest): Promise<UpdatedPasswordResponse> => {
-        this.generateAuthHeaders();
+        await this.generateAuthHeaders();
         return await this.makeRequest<UpdatedPasswordResponse>(
             'post',
             '/private/account/customer/changepass',
@@ -28,7 +28,7 @@ export class Account extends PrivateClient {
         customerId: string,
         data: UpdateCustomerRequest,
     ): Promise<UpdatedResponse> => {
-        this.generateAuthHeaders();
+        await this.generateAuthHeaders();
         return await this.makeRequest<UpdatedResponse>(
             'put',
             `/private/account/update/${customerId}`,
@@ -42,7 +42,7 @@ export class Account extends PrivateClient {
         limit: number = 20,
         order: OrderDirection = 'asc',
     ): Promise<PaginatedResponse<CustomerAddress>> => {
-        this.generateAuthHeaders();
+        await this.generateAuthHeaders();
         return await this.makeRequest<PaginatedResponse<CustomerAddress>>(
             'get',
             `/private/account/${accountId}/address/${page}/${limit}/${String(order)}`,
@@ -53,7 +53,7 @@ export class Account extends PrivateClient {
         accountId: string,
         addressId: string,
     ): Promise<GetCustomerAddressResponse> => {
-        this.generateAuthHeaders();
+        await this.generateAuthHeaders();
         return await this.makeRequest<GetCustomerAddressResponse>(
             'get',
             `private/account/${accountId}/address/get/${addressId}`,
@@ -64,7 +64,7 @@ export class Account extends PrivateClient {
         accountId: string,
         data: CustomerAddress,
     ): Promise<AddCustomerAddressResponse> => {
-        this.generateAuthHeaders();
+        await this.generateAuthHeaders();
 
         return await this.makeRequest<AddCustomerAddressResponse>(
             'put',
@@ -77,7 +77,7 @@ export class Account extends PrivateClient {
         accountId: string,
         addressId: string,
     ): Promise<UpdatedResponse> => {
-        this.generateAuthHeaders();
+        await this.generateAuthHeaders();
         return await this.makeRequest<UpdatedResponse>(
             'get',
             `private/account/${accountId}/address/update/${addressId}`,
