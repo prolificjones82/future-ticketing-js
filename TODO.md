@@ -24,10 +24,6 @@ check changes against the live API before relying on them.
       `close_postage_datetime` as required. Once the live API confirms they're always set,
       tighten them from `Date | null` to `Date`. The `prebook_*` fields aren't documented.
 
-- [ ] ID parameters are inconsistent: the newer `Account`, `Events` and order methods take
-      `number | string`, but the older ones (`updateCustomerAccount`, the address methods,
-      `getEvent`) only take `string`. Widen them to `number | string`.
-
 ## Orders
 
 - [ ] Add the "Payment Processing" endpoints and the order extras from the API docs, e.g. as an

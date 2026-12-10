@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `Account.updateCustomerAccount`, the customer address methods (`listCustomerAddresses`,
+  `getCustomerAddress`, `addCustomerAddress`, `updateCustomerAddress`) and `Events.getEvent`
+  take IDs as `number | string`, like the newer methods. Strings still work.
 - Package keywords describe what the SDK covers, using hyphenated forms
   (`future-ticketing`, `api-client`) in place of the spaced ones.
 

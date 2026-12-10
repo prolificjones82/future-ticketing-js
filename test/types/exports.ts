@@ -82,16 +82,18 @@ export const checks = async () => {
     const list: PaginatedResponse<EventResponse> = await events.listEvents(search);
     const event: EventBase = list.data[0];
     const product: EventProduct = list.data[0].product[0];
-    const single: SingleEventResponse = await events.getEvent('1');
+    const single: SingleEventResponse = await events.getEvent(1);
     const entryProduct: SingleEventProduct = single.event_product[0];
     const stile: Stile = single.stile[0];
 
     const address: AddressRequest = { address1: '1 Example Street', country: 1 };
-    const added: AddCustomerAddressResponse = await account.addCustomerAddress('10', address);
+    const added: AddCustomerAddressResponse = await account.addCustomerAddress(10, address);
     const update: UpdateAddressRequest = { ...address, update_active_order: true };
-    const updated: UpdatedResponse = await account.updateCustomerAddress('10', '5', update);
+    const updated: UpdatedResponse = await account.updateCustomerAddress(10, 5, update);
     const customer: UpdateCustomerRequest = { first_name: 'Taylor' };
-    const fetched: CustomerAddress = await account.getCustomerAddress('10', '5');
+    const fetched: CustomerAddress = await account.getCustomerAddress(10, 5);
+    const addresses: PaginatedResponse<CustomerAddress> = await account.listCustomerAddresses(10);
+    const customerUpdated: UpdatedResponse = await account.updateCustomerAccount(10, customer);
     const changePassword: ChangePasswordRequest = {
         account_uuid: 'uuid',
         new_password: 'a',
@@ -198,6 +200,8 @@ export const checks = async () => {
         updated,
         customer,
         fetched,
+        addresses,
+        customerUpdated,
         orders,
         one,
         summaries,
