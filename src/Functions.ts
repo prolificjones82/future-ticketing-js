@@ -1,7 +1,14 @@
 import { PaginatedResponse } from './Response/PaginatedResponse.js';
-import { EventBase, EventResponse, SingleEventResponse } from './Response/Types/Events.js';
+import {
+    EventBase,
+    EventProduct,
+    EventResponse,
+    SingleEventProduct,
+    SingleEventResponse,
+} from './Response/Types/Events.js';
+import { Stile } from './Types/Stile.js';
 import { ApiEventBase, ApiEventResponse, ApiSingleEventResponse } from './Types/Events.js';
-import { Money } from './Types/Money.js';
+import { Money, MoneyFormat } from './Types/Money.js';
 import { EventSearchParams } from './Request/Events.js';
 import { FT_DATE_FORMAT, FT_DATETIME_FORMAT } from './Constants.js';
 
@@ -135,6 +142,10 @@ export const formatDate = (date: Date, format: string, timeZone: string): string
     return format.replace(/[YmdHi]/g, (token) => tokens[token] ?? token);
 };
 
+/**
+ * Format the search's Date params as the API docs specify: start / end / close sales as
+ * date-times, schedule_generate_date and updated_since as dates
+ */
 export const toEventSearchBody = (params: EventSearchParams, timeZone: string) => {
     const date = (value?: Date) =>
         value ? formatDate(value, FT_DATE_FORMAT, timeZone) : undefined;
@@ -143,37 +154,97 @@ export const toEventSearchBody = (params: EventSearchParams, timeZone: string) =
 
     return {
         ...params,
-        start_date: date(params.start_date),
-        end_date: date(params.end_date),
-        close_sales_date: date(params.close_sales_date),
+        start_date: dateTime(params.start_date),
+        end_date: dateTime(params.end_date),
+        close_sales_date: dateTime(params.close_sales_date),
         schedule_generate_date: date(params.schedule_generate_date),
-        updated_since: dateTime(params.updated_since),
+        updated_since: date(params.updated_since),
     };
 };
 
-export const toEventBase = (event: ApiEventBase, timeZone: string): EventBase => ({
-    ...event,
+/** A numeric string becomes a number; anything else is left as it is */
+const toApiNumber = (value: unknown): unknown =>
+    typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))
+        ? Number(value)
+        : value;
+
+/** `true`, `1` and `"1"` are true and anything else is false; a missing value is left missing */
+const toApiFlag = (value: unknown): unknown =>
+    value === undefined || value === null ? value : value === true || value === 1 || value === '1';
+
+/**
+ * Convert the listed fields of an API object, which may arrive as strings (e.g. `"1"`, `"0"`),
+ * to numbers and booleans. Other fields are copied unchanged.
+ */
+const withApiTypes = (
+    value: object,
+    numbers: readonly string[],
+    flags: readonly string[] = [],
+): Record<string, unknown> => {
+    const result: Record<string, unknown> = { ...value };
+
+    for (const key of numbers) {
+        if (key in result) result[key] = toApiNumber(result[key]);
+    }
+    for (const key of flags) {
+        if (key in result) result[key] = toApiFlag(result[key]);
+    }
+
+    return result;
+};
+
+const EVENT_NUMBERS = ['id', 'internal_id', 'allow_eticket', 'max_ticket'] as const;
+const EVENT_FLAGS = ['featured', 'valid', 'archived'] as const;
+const PRODUCT_NUMBERS = ['event_id', 'product_id', 'stock', 'available', 'used'] as const;
+const PRODUCT_FLAGS = ['valid', 'mandatory'] as const;
+const ENTRY_PRODUCT_NUMBERS = [
+    'event_id',
+    'product_id',
+    'scanned',
+    'not_scanned',
+    'total_sold',
+    'event_specific_product',
+] as const;
+const STILE_NUMBERS = ['scanned', 'child'] as const;
+const PAGING_NUMBERS = ['currentpage', 'limit', 'total'] as const;
+
+export const toEventBase = (
+    event: ApiEventBase,
+    timeZone: string,
+    money: MoneyFormat,
+): EventBase => ({
+    ...(withApiTypes(event, EVENT_NUMBERS, EVENT_FLAGS) as Omit<
+        EventBase,
+        'datetime' | 'open_sales_datetime' | 'close_sales_datetime' | 'close_postage_datetime'
+    >),
     datetime: parseApiDateTime(event.datetime, timeZone),
     open_sales_datetime: parseApiDateTime(event.open_sales_datetime, timeZone),
     close_sales_datetime: parseApiDateTime(event.close_sales_datetime, timeZone),
     close_postage_datetime: parseApiDateTime(event.close_postage_datetime, timeZone),
-    discount: new Money(event.discount),
+    discount: new Money(event.discount, money),
 });
 
-export const toEventResponse = (event: ApiEventResponse, timeZone: string): EventResponse => {
+export const toEventResponse = (
+    event: ApiEventResponse,
+    timeZone: string,
+    money: MoneyFormat,
+): EventResponse => {
     return {
         ...event,
-        ...toEventBase(event, timeZone),
+        ...toEventBase(event, timeZone, money),
         prebook_start_datetime: parseApiDateTime(event.prebook_start_datetime, timeZone),
         prebook_end_datetime: parseApiDateTime(event.prebook_end_datetime, timeZone),
         prebook_expiry_datetime: parseApiDateTime(event.prebook_expiry_datetime, timeZone),
-        prebook_fee: new Money(event.prebook_fee),
+        prebook_fee: new Money(event.prebook_fee, money),
         product: event.product.map((product) => ({
-            ...product,
-            price: new Money(product.price),
-            cost: new Money(product.cost),
-            vat: new Money(product.vat),
-            discount: new Money(product.discount),
+            ...(withApiTypes(product, PRODUCT_NUMBERS, PRODUCT_FLAGS) as Omit<
+                EventProduct,
+                'price' | 'cost' | 'vat' | 'discount'
+            >),
+            price: new Money(product.price, money),
+            cost: new Money(product.cost, money),
+            vat: new Money(product.vat, money),
+            discount: new Money(product.discount, money),
         })),
     };
 };
@@ -181,11 +252,15 @@ export const toEventResponse = (event: ApiEventResponse, timeZone: string): Even
 export const toSingleEventResponse = (
     response: ApiSingleEventResponse,
     timeZone: string,
+    money: MoneyFormat,
 ): SingleEventResponse => ({
     ...response,
-    event: response.event.map((event) => toEventBase(event, timeZone)),
+    event: response.event.map((event) => toEventBase(event, timeZone, money)),
+    event_product: response.event_product.map(
+        (product) => withApiTypes(product, ENTRY_PRODUCT_NUMBERS) as SingleEventProduct,
+    ),
     stile: response.stile.map((stile) => ({
-        ...stile,
+        ...(withApiTypes(stile, STILE_NUMBERS) as Omit<Stile, 'group_date'>),
         group_date: parseApiDateTime(stile.group_date, timeZone),
     })),
 });
@@ -203,4 +278,82 @@ export const isPaginatedResponse = (value: unknown): value is PaginatedResponse<
         'total' in value &&
         typeof value.total === 'number'
     );
+};
+
+/**
+ * Validate a numeric URL path value (Future Ticketing IDs, page numbers and limits), so caller
+ * input can't change which endpoint is called
+ *
+ * @throws Error when `value` isn't a non-negative integer
+ */
+export const numericPathSegment = (value: string | number, name: string): string => {
+    const segment = String(value);
+
+    if (!/^\d+$/.test(segment)) {
+        throw new Error(`Invalid ${name}: expected a non-negative integer`);
+    }
+
+    return segment;
+};
+
+/**
+ * Encode a free-text URL path value. `encodeURIComponent` leaves `.` alone, and URL parsing
+ * treats `.` and `..` as directory steps, so those are rejected along with empty values.
+ *
+ * @throws Error when `value` is empty, `.` or `..`
+ */
+export const pathSegment = (value: string, name: string): string => {
+    const segment = String(value);
+
+    if (segment === '' || segment === '.' || segment === '..') {
+        throw new Error(`Invalid ${name}: must not be empty, "." or ".."`);
+    }
+
+    return encodeURIComponent(segment);
+};
+
+/**
+ * The API wraps most single results in an array (e.g. `[{ updated, id }]`). Return the first
+ * element, or the value itself if it isn't an array.
+ *
+ * @throws Error when the array is empty
+ */
+export const firstResult = <T>(value: T | T[]): T => {
+    if (!Array.isArray(value)) return value;
+
+    if (value.length === 0) {
+        throw new Error('Future Ticketing API returned no result');
+    }
+
+    return value[0];
+};
+
+/** Convert `id` to a number; the API sends some IDs as strings (e.g. `"555"`) */
+export const withNumericId = <T extends { id: number | string }>(value: T): T & { id: number } => ({
+    ...value,
+    id: Number(value.id),
+});
+
+/**
+ * Give every paginated response the same shape: some list endpoints (e.g. customer addresses)
+ * send `current_page` instead of `currentpage`, and some send `limit` / `total` as strings.
+ */
+export const normalisePagination = (value: unknown): unknown => {
+    if (
+        typeof value !== 'object' ||
+        value === null ||
+        !('data' in value) ||
+        !Array.isArray(value.data)
+    ) {
+        return value;
+    }
+
+    let result = value as Record<string, unknown>;
+
+    if ('current_page' in result && !('currentpage' in result)) {
+        const { current_page, ...rest } = result;
+        result = { currentpage: current_page, ...rest };
+    }
+
+    return 'currentpage' in result ? withApiTypes(result, PAGING_NUMBERS) : result;
 };

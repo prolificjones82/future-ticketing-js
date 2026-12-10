@@ -158,16 +158,16 @@ test('single event discount is instantiated as a GBP Money value', async () => {
 
     await withMockApi(
         {
-            'GET /v1/private/event/get/event-1': {
+            'GET /v1/private/event/get/1': {
                 data: response,
             },
         },
         async (api) => {
-            const result = await events.getEvent('event-1');
+            const result = await events.getEvent('1');
 
             assert.equal(api.requests.length, 1);
             assert.deepEqual(api.requests[0], {
-                url: 'https://external.futureticketing.ie/v1/private/event/get/event-1',
+                url: 'https://external.futureticketing.ie/v1/private/event/get/1',
                 method: 'GET',
                 body: undefined,
             });
@@ -208,11 +208,104 @@ test('event search Date params are sent as FT formatted strings', async () => {
             );
             assert.equal(api.requests[0].method, 'POST');
             assert.deepEqual(JSON.parse(api.requests[0].body), {
-                start_date: '2026-10-01',
-                close_sales_date: '2026-10-19',
-                updated_since: '2026-10-02 08:07',
+                start_date: '2026-10-01 09:05',
+                close_sales_date: '2026-10-19 23:59',
+                updated_since: '2026-10-02',
                 name: 'Example',
             });
+        },
+    );
+});
+
+test('Events methods reject unsafe path values without calling the API', async () => {
+    const events = new Events();
+    events.generateAuthHeaders = async () => {};
+
+    await withMockApi({}, async (api) => {
+        await assert.rejects(events.getEvent('..'), /Invalid eventId/);
+        await assert.rejects(events.listEvents(undefined, '2/../1'), /Invalid page/);
+        await assert.rejects(events.listEvents(undefined, 1, 20, '..'), /Invalid order/);
+        assert.equal(api.requests.length, 0);
+    });
+});
+
+const singleEvent = (discount) => ({
+    event: [{ id: 1, name: 'Example Event', datetime: null, discount }],
+    event_product: [],
+    stile: [],
+});
+
+test('Events format money in the configured currency and locale', async () => {
+    const events = new Events({ currency: 'EUR', locale: 'en-IE' });
+    events.generateAuthHeaders = async () => {};
+
+    await withMockApi(
+        { 'GET /v1/private/event/get/1': { data: singleEvent('1.50') } },
+        async () => {
+            const [event] = (await events.getEvent('1')).event;
+            assert.equal(event.discount.format(), '€1.50');
+            assert.equal(event.discount.locale, 'en-IE');
+        },
+    );
+});
+
+test('Events read the currency and locale from environment variables', async () => {
+    process.env.FUTURE_TICKETING_CURRENCY = 'EUR';
+    process.env.FUTURE_TICKETING_LOCALE = 'de-DE';
+
+    try {
+        const events = new Events();
+        events.generateAuthHeaders = async () => {};
+
+        await withMockApi(
+            { 'GET /v1/private/event/get/1': { data: singleEvent('1.50') } },
+            async () => {
+                const [event] = (await events.getEvent('1')).event;
+                assert.equal(event.discount.format(), '1,50\u00a0€');
+            },
+        );
+    } finally {
+        delete process.env.FUTURE_TICKETING_CURRENCY;
+        delete process.env.FUTURE_TICKETING_LOCALE;
+    }
+});
+
+test('Events reject an invalid currency or locale before calling the API', async () => {
+    for (const config of [{ currency: 'EURO' }, { locale: 'not a locale' }]) {
+        const events = new Events(config);
+        events.generateAuthHeaders = async () => {};
+
+        await withMockApi({}, async (api) => {
+            await assert.rejects(events.getEvent('1'), RangeError);
+            await assert.rejects(events.listEvents(), RangeError);
+            assert.equal(api.requests.length, 0);
+        });
+    }
+});
+
+test('event lists keep their paging fields when the API sends them as strings', async () => {
+    const events = new Events();
+    events.generateAuthHeaders = async () => {};
+
+    await withMockApi(
+        {
+            'POST /v1/private/event/1/20/start_date': {
+                data: [singleEvent('0').event[0]].map((event) => ({
+                    ...event,
+                    prebook_fee: '0',
+                    product: [],
+                })),
+                currentpage: 1,
+                limit: '1',
+                total: '145',
+            },
+        },
+        async () => {
+            const result = await events.listEvents();
+            assert.equal(result.currentpage, 1);
+            assert.equal(result.limit, 1);
+            assert.equal(result.total, 145);
+            assert.equal(result.data[0].name, 'Example Event');
         },
     );
 });

@@ -9,16 +9,20 @@
  *   1. Require the `main` branch, a clean working tree, and no difference from origin/main.
  *   2. Run the type check, format check, tests (which build) and package lint.
  *   3. Ask which version to release (the current one is only offered if it isn't on npm yet).
- *   4. Commit the bump and tag it vX.Y.Z (`npm version`), or tag the current version.
+ *   4. Move CHANGELOG.md's "Unreleased" entries under a `## [X.Y.Z] - YYYY-MM-DD` heading, bump
+ *      package.json / package-lock.json (unless releasing the current version), commit that as
+ *      "Release vX.Y.Z" and tag it vX.Y.Z.
  *   5. `npm publish`, under the prerelease id as dist-tag (e.g. `alpha`) or `latest`.
  *   6. Push the commit and tag to origin.
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { releaseChangelog } from './release-changelog.js';
 import { distTagFor, nextVersions, parseVersion } from './release-version.js';
 
 const RELEASE_BRANCH = 'main';
+const CHANGELOG_URL = new URL('../CHANGELOG.md', import.meta.url);
 const dryRun = process.argv.includes('--dry-run');
 
 function run(command, args) {
@@ -165,21 +169,32 @@ async function main() {
 
     const { version, distTag } = release;
     const tag = `v${version}`;
+    const date = new Date().toISOString().slice(0, 10);
+
+    // A tag that already exists means a previous run committed and tagged but failed to publish
+    const tagExists = capture('git', ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`]).ok;
+    const changelog = tagExists
+        ? null
+        : releaseChangelog(readFileSync(CHANGELOG_URL, 'utf8'), version, date);
 
     if (dryRun) {
         console.log(
-            `\nDry run: would ${version === current ? `tag ${tag}` : `bump to ${version} and tag ${tag}`}, publish under "${distTag}" and push.`,
+            tagExists
+                ? `\nDry run: ${tag} already exists; would publish it under "${distTag}" and push.`
+                : `\nDry run: would add "## [${version}] - ${date}" to CHANGELOG.md, ${version === current ? '' : `bump to ${version}, `}commit and tag ${tag}, publish under "${distTag}" and push.`,
         );
         run('npm', ['publish', '--dry-run', '--tag', distTag]);
         return;
     }
 
-    if (version === current) {
-        if (!capture('git', ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`]).ok) {
-            run('git', ['tag', '-a', tag, '-m', `Release ${tag}`]);
+    if (changelog !== null) {
+        if (version !== current) {
+            run('npm', ['version', version, '--no-git-tag-version']);
         }
-    } else {
-        run('npm', ['version', version, '-m', 'Release v%s']);
+        writeFileSync(CHANGELOG_URL, changelog);
+        run('git', ['add', 'package.json', 'package-lock.json', 'CHANGELOG.md']);
+        run('git', ['commit', '-m', `Release ${tag}`]);
+        run('git', ['tag', '-a', tag, '-m', `Release ${tag}`]);
     }
 
     try {
@@ -187,7 +202,7 @@ async function main() {
     } catch (error) {
         console.error(`\nPublishing failed. Nothing has been pushed. To undo the local release:`);
         console.error(`  git tag -d ${tag}`);
-        if (version !== current) console.error('  git reset --hard HEAD~1');
+        console.error('  git reset --hard HEAD~1');
         throw error;
     }
 

@@ -1,7 +1,8 @@
 export type CustomerAddress = {
     id: number;
     account_id: number;
-    uuid: string;
+    /** Returned when getting a single address, not when listing */
+    uuid?: string;
     address1: string;
     address2: string;
     address3: string;
