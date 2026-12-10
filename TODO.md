@@ -6,9 +6,6 @@ check changes against the live API before relying on them.
 
 ## Release
 
-- [ ] Give `CHANGELOG.md` version sections. Everything is under "Unreleased", including what
-      shipped in `1.0.0-alpha.1` and `1.0.0-alpha.2`. Add headings for those, and have
-      `scripts/release.js` move "Unreleased" under the new version heading when releasing.
 - [ ] Release the 20+ commits on `develop` since `1.0.0-alpha.2` as `1.0.0-alpha.3`. They
       include breaking changes: the `Account` request and response types, the event search date
       formats and `FutureTicketingError`.
