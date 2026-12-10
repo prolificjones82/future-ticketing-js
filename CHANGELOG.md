@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Account`: `listCustomerAccounts`, `searchCustomerAccounts`, `getCustomerAccount`,
+  `addCustomerAccount`, `updateCustomerCategories`, `listActiveTickets`, `checkTicketTransfer`,
+  `listRewards`, `checkAccountStatus` and `anonymiseCustomer`. Customer accounts are returned
+  without the `password` hash the API sends.
+- `Events`: `getEventEntry`, `getEventTicketEntry`, `listEventGroups`, `listEventCategoryTypes`,
+  `listEventCategories` and `getEventTransferSummary`.
 - Orders: `Order` groups `OrderSearch` (`order.search`: `search`, `byId`, `byEmail`, `byEvent`,
   `byProduct`, `byDate`, `summary`), `OrderCreating` (`order.create`: `add`, `update`, the cart
   methods, `updateHandlingFee`, `updatePaymentStatus`) and `OrderRenewals` (`order.renewals`:

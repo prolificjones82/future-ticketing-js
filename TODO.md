@@ -31,6 +31,14 @@ check changes against the live API before relying on them.
       remove voucher and voucher card, cancel ticket, and insurance (quote, quote update,
       booking).
 
+## Account and Events
+
+- [ ] Add the "Ticket Resale" endpoints (check, request, cancel and fulfil resell) as a separate
+      class.
+- [ ] Add the remaining Events endpoints: Event Registration (registration_page) and the write
+      endpoints (add, update, update by internal ID, archive, disable, enable, add product to
+      event).
+
 ## Tooling
 
 - [ ] Add a GitHub Action that publishes to npm on release, with provenance.
@@ -56,5 +64,9 @@ check changes against the live API before relying on them.
           addresses (`%40`) work in paths, whether the GET searches (`byEmail`, `byEvent`, …)
           also take page / limit / order, the cart edit / delete bodies, and which order fields
           the API sends as strings.
+    - [ ] Accounts and events: whether the category update is `POST` (the docs' heading) or `PUT`
+          (their sample), the `/private/event/category` path (the docs' sample uses
+          `category_type`), and whether account search dates take `Y-m-d` (the docs' table) or
+          `Y-m-d H:i` (their sample).
 - [ ] In a SvelteKit app, both `vite dev` and a Cloudflare Workers build.
 - [ ] The README's Workers KV `tokenStore` example, against real `KVNamespace` types.

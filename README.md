@@ -289,9 +289,9 @@ import type { EventResponse, EventSearchParams } from '@prolificjones82/future-t
 ```
 
 These include `EventSearchParams`, `EventResponse`, `SingleEventResponse`, `PaginatedResponse`,
-`CustomerAddress`, `AddressRequest`, `UpdateCustomerRequest`, the other account request and
-response types, the order types (`AddOrderRequest`, `OrderSearchParams`, `OrderResponse`,
-`PreviousOrder`, …), `OrderDirection` and `OrderEvent`.
+`CustomerAddress`, `AddressRequest`, `UpdateCustomerRequest`, the other account request and response
+types (including `CustomerAccount`), the order types (`AddOrderRequest`, `OrderSearchParams`,
+`OrderResponse`, `PreviousOrder`, …), `OrderDirection` and `OrderEvent`.
 
 ### `AccountPublic` (no access token needed)
 
@@ -307,14 +307,24 @@ copy of your request, so the object you pass in isn't changed.
 
 ### `Account`
 
-| Method                                                                  | Endpoint                                                          | Returns                                                  |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------- |
-| `changePassword(data)`                                                  | `POST /private/account/customer/changepass`                       | `{ sent }`                                               |
-| `updateCustomerAccount(customerId, data)`                               | `PUT /private/account/update/{customerId}`                        | `{ updated, id }`                                        |
-| `listCustomerAddresses(accountId, page = 1, limit = 20, order = 'asc')` | `GET /private/account/{accountId}/address/{page}/{limit}/{order}` | `{ data: CustomerAddress[], currentpage, limit, total }` |
-| `getCustomerAddress(accountId, addressId)`                              | `GET /private/account/{accountId}/address/get/{addressId}`        | `CustomerAddress`                                        |
-| `addCustomerAddress(accountId, address)`                                | `POST /private/account/{accountId}/address/add`                   | `{ added, id, data: { id, uuid } }`                      |
-| `updateCustomerAddress(accountId, addressId, address)`                  | `PUT /private/account/{accountId}/address/update/{addressId}`     | `{ updated, id }`                                        |
+| Method                                                                  | Endpoint                                                           | Returns                                                                |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `changePassword(data)`                                                  | `POST /private/account/customer/changepass`                        | `{ sent }`                                                             |
+| `updateCustomerAccount(customerId, data)`                               | `PUT /private/account/update/{customerId}`                         | `{ updated, id }`                                                      |
+| `listCustomerAddresses(accountId, page = 1, limit = 20, order = 'asc')` | `GET /private/account/{accountId}/address/{page}/{limit}/{order}`  | `{ data: CustomerAddress[], currentpage, limit, total }`               |
+| `getCustomerAddress(accountId, addressId)`                              | `GET /private/account/{accountId}/address/get/{addressId}`         | `CustomerAddress`                                                      |
+| `addCustomerAddress(accountId, address)`                                | `POST /private/account/{accountId}/address/add`                    | `{ added, id, data: { id, uuid } }`                                    |
+| `updateCustomerAddress(accountId, addressId, address)`                  | `PUT /private/account/{accountId}/address/update/{addressId}`      | `{ updated, id }`                                                      |
+| `listCustomerAccounts(page = 1, limit = 20, order = 'id')`              | `GET /private/account/{page}/{limit}/{order}`                      | `{ data: CustomerAccount[], currentpage, limit, total }`               |
+| `searchCustomerAccounts(params?, page = 1, limit = 20, order = 'id')`   | `POST /private/account/{page}/{limit}/{order}`                     | `{ data: CustomerAccount[], currentpage, limit, total }`               |
+| `getCustomerAccount(accountId)`                                         | `GET /private/account/get/{accountId}`                             | `CustomerAccount`                                                      |
+| `addCustomerAccount(account)`                                           | `POST /private/account/add`                                        | `{ added, email, id, data }`                                           |
+| `updateCustomerCategories(customerId, categories, overwrite = false)`   | `POST /private/account/{customerId}/category/update`               | `{ updated, id }[]`                                                    |
+| `listActiveTickets(params)`                                             | `POST /private/account/activeticket`                               | `{ transfer, data: { active, … } }`                                    |
+| `checkTicketTransfer(params)`                                           | `POST /private/transfer/checkticket`                               | `{ transfer, data? }`                                                  |
+| `listRewards(accountId, params?, page = 1, limit = 20, order = 'asc')`  | `POST /private/account/{accountId}/rewards/{page}/{limit}/{order}` | `{ data: RewardTransaction[], …, balance? }`                           |
+| `checkAccountStatus({ email?, mobile? })`                               | `POST /private/account/accountstatus`                              | `{ status, expiry?, note? }`                                           |
+| `anonymiseCustomer({ account_id?, order_id? })`                         | `POST /private/account/anonymise`                                  | `{ order_anonymised, account_address_anonymised, account_anonymised }` |
 
 - `updateCustomerAccount` only needs the fields being changed (`email`, `first_name`,
   `second_name`, `mobile`, etc.).
@@ -325,13 +335,31 @@ copy of your request, so the object you pass in isn't changed.
   `{ accountaddress: [address] }` for you.
 - The API wraps single results in an array and sends some IDs as strings. These methods return
   the single object, with `id` as a number.
+- **Customer accounts never include the `password` hash** the API sends: the SDK removes it.
+  `CustomerAccount` dates (`added`, `last_order_date`, `edited`, `dob`) are `Date | null`, and the
+  `0`/`1` flags (`more_info`, `archived`, `order_block`, …) are booleans.
+- Account search dates (`start_date`, `end_date`, `updated_since`) and `listRewards`'
+  `updated_since` are sent as `Y-m-d`; a new account's `dob` as `Y-m-d`, and company / category
+  `added` dates as `Y-m-d H:i`, all in the configured time zone. These methods need `timeZone`.
+- `listActiveTickets` takes `expand` options (`pending_accept`, `pending_transfer`,
+  `transferred`, `rejected`, …) for the ticket transfer lists. FT Rewards `value` is `Money`.
 
 ### `Events`
 
-| Method                                                            | Endpoint                                     |
-| ----------------------------------------------------------------- | -------------------------------------------- |
-| `listEvents(search?, page = 1, limit = 20, order = 'start_date')` | `POST /private/event/{page}/{limit}/{order}` |
-| `getEvent(eventId)`                                               | `GET /private/event/get/{eventId}`           |
+| Method                                                            | Endpoint                                        |
+| ----------------------------------------------------------------- | ----------------------------------------------- |
+| `listEvents(search?, page = 1, limit = 20, order = 'start_date')` | `POST /private/event/{page}/{limit}/{order}`    |
+| `getEvent(eventId)`                                               | `GET /private/event/get/{eventId}`              |
+| `getEventEntry(eventId)`                                          | `GET /private/event/entry/{eventId}`            |
+| `getEventTicketEntry(eventId)`                                    | `GET /private/event/entryticket/{eventId}`      |
+| `listEventGroups()`                                               | `GET /private/event/group`                      |
+| `listEventCategoryTypes()`                                        | `GET /private/event/category_type`              |
+| `listEventCategories()`                                           | `GET /private/event/category`                   |
+| `getEventTransferSummary(eventId)`                                | `GET /private/event/transfer-summary/{eventId}` |
+
+`getEvent` and `getEventEntry` return the same `{ event, event_product, stile }` shape;
+`getEventTicketEntry` returns `scanned` (each ticket scan, with `scandatetime` as a `Date`) in
+place of `stile`. The transfer summary's counts overlap, so don't add them together.
 
 `Date` values in the `listEvents` search are converted to the formats in the API docs, in the
 API's time zone (see below): `start_date`, `end_date` and `close_sales_date` are sent as a date
