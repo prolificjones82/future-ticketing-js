@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Docblocks on the resource classes and their methods link to the matching section of the
+  Future Ticketing API docs (`@see`), so editors show the link on hover.
+
 ### Changed
 
 - `Account.updateCustomerAccount`, the customer address methods (`listCustomerAddresses`,

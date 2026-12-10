@@ -13,6 +13,9 @@ import {
 } from '../Request/Account.js';
 import { FutureTicketingPublicRequest } from '../Request/FutureTicketingRequest.js';
 
+/**
+ * @see https://external.futureticketing.ie/v1/#public-resources-account-access
+ */
 export class AccountPublic extends Client {
     /**
      * Copy the request, filling in `client_uuid` from config when the caller didn't supply one,
@@ -22,6 +25,9 @@ export class AccountPublic extends Client {
         return { ...data, client_uuid: data.client_uuid || this.getClientUUID() };
     }
 
+    /**
+     * @see https://external.futureticketing.ie/v1/#public-resources-account-access-login-post
+     */
     loginCustomer = async (data: LoginCustomerRequest): Promise<CustomerLoginResponse> => {
         return await this.makeRequest<CustomerLoginResponse>(
             'post',
@@ -30,6 +36,9 @@ export class AccountPublic extends Client {
         );
     };
 
+    /**
+     * @see https://external.futureticketing.ie/v1/#public-resources-account-access-register-post
+     */
     registerCustomer = async (data: RegisterCustomerRequest): Promise<RegisterCustomerResponse> => {
         return await this.makeRequest<RegisterCustomerResponse>(
             'post',
@@ -38,6 +47,9 @@ export class AccountPublic extends Client {
         );
     };
 
+    /**
+     * @see https://external.futureticketing.ie/v1/#public-resources-account-access-forgotten-password-post
+     */
     forgottenPassword = async (
         data: ForgottenPasswordRequest,
     ): Promise<ForgottenPasswordResponse> => {
@@ -48,6 +60,9 @@ export class AccountPublic extends Client {
         );
     };
 
+    /**
+     * @see https://external.futureticketing.ie/v1/#public-resources-account-access-reset-password-post
+     */
     resetPassword = async (data: ResetPasswordRequest): Promise<ResetPasswordResponse> => {
         return await this.makeRequest<ResetPasswordResponse>(
             'post',

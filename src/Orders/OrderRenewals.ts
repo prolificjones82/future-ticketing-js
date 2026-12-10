@@ -7,9 +7,13 @@ import { ApiPreviousOrder } from '../Types/Orders.js';
 /**
  * The "Order Renewals" endpoints, used with the Future Ticketing embed code to let customers
  * renew season / membership tickets
+ * @see https://external.futureticketing.ie/v1/#private-resources-order-renewals
  */
 export class OrderRenewals extends PrivateClient {
-    /** Previous orders for an email address. `order` is the field to sort by. */
+    /**
+     * Previous orders for an email address. `order` is the field to sort by.
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-renewals-previous-get
+     */
     previous = async (
         email: string,
         page: number = 1,
@@ -18,7 +22,10 @@ export class OrderRenewals extends PrivateClient {
     ): Promise<PaginatedResponse<PreviousOrder>> =>
         this.previousOrders(['previous', pathSegment(email, 'email')], page, limit, order);
 
-    /** Previous orders for an email address that include an event */
+    /**
+     * Previous orders for an email address that include an event
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-renewals-previous-by-event-get
+     */
     previousByEvent = async (
         email: string,
         eventId: number | string,
@@ -33,7 +40,10 @@ export class OrderRenewals extends PrivateClient {
             order,
         );
 
-    /** The key the embed code needs to let this customer renew */
+    /**
+     * The key the embed code needs to let this customer renew
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-renewals-renew-get
+     */
     renewKey = async (email: string): Promise<string> => {
         const path = `private/order/renew/${pathSegment(email, 'email')}`;
         await this.generateAuthHeaders();
@@ -43,6 +53,7 @@ export class OrderRenewals extends PrivateClient {
     /**
      * The key the embed code needs to let this customer renew for an event. `forceCheckout`
      * makes the embed code open straight on the checkout, without changes to the order.
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-renewals-renew-by-event-get
      */
     renewKeyByEvent = async (
         email: string,

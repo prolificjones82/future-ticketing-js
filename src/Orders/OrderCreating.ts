@@ -34,11 +34,15 @@ import {
 /** As sent by the API, before the ID is converted to a number */
 type ApiUpdatedResponse = { updated: string; id: number | string };
 
-/** The "Order Creating" endpoints: adding and updating orders, carts and payment status */
+/**
+ * The "Order Creating" endpoints: adding and updating orders, carts and payment status
+ * @see https://external.futureticketing.ie/v1/#private-resources-order-creating
+ */
 export class OrderCreating extends PrivateClient {
     /**
      * Add an order. Payment isn't taken here; see updatePaymentStatus.
      * @throws RangeError when `order.currency` isn't a valid currency code
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-creating-add-post
      */
     add = async (order: AddOrderRequest): Promise<AddOrderResponse> => {
         const timeZone = this.getTimeZone();
@@ -58,7 +62,10 @@ export class OrderCreating extends PrivateClient {
         return toAddOrderResponse(firstResult(response), timeZone, money);
     };
 
-    /** Update an order. Only the fields sent are changed. */
+    /**
+     * Update an order. Only the fields sent are changed.
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-creating-update-post
+     */
     update = async (
         orderId: number | string,
         data: UpdateOrderRequest,
@@ -75,19 +82,31 @@ export class OrderCreating extends PrivateClient {
         return withNumericId(firstResult(response));
     };
 
-    /** Add products to an order's cart */
+    /**
+     * Add products to an order's cart
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-creating-cart-add-post
+     */
     addToCart = async (orderUuid: string, items: CartItem[]): Promise<CartResponse> =>
         this.cart('post', orderUuid, items);
 
-    /** Change the quantity of order detail lines in the cart */
+    /**
+     * Change the quantity of order detail lines in the cart
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-creating-cart-edit-patch
+     */
     updateCart = async (orderUuid: string, items: CartUpdateItem[]): Promise<CartResponse> =>
         this.cart('patch', orderUuid, items);
 
-    /** Remove an order detail line from the cart */
+    /**
+     * Remove an order detail line from the cart
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-creating-cart-delete-delete
+     */
     removeFromCart = async (orderUuid: string, orderDetailId: number): Promise<CartResponse> =>
         this.cart('delete', orderUuid, [{ id: orderDetailId }]);
 
-    /** Add or update an order level handling fee, calculated from the dashboard's charges */
+    /**
+     * Add or update an order level handling fee, calculated from the dashboard's charges
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-creating-update-handling-fee-post
+     */
     updateHandlingFee = async (
         orderId: number | string,
         data: HandlingFeeRequest,
@@ -108,6 +127,8 @@ export class OrderCreating extends PrivateClient {
     /**
      * Update an order's payment status (paid, cancelled, refunded, …). Send `paymentintent: '1'`
      * for a Stripe payment intent, which also returns FT Instalment plans when available.
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-creating-update-payment-status-post
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-creating-ft-instalments-post
      */
     updatePaymentStatus = async (
         orderId: number | string,

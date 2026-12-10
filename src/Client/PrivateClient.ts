@@ -10,6 +10,9 @@ import { FutureTicketingError } from './FutureTicketingError.js';
 /** Shared by every PrivateClient in this process / isolate that has no custom tokenStore */
 const defaultTokenStore = new MemoryTokenStore();
 
+/**
+ * @see https://external.futureticketing.ie/v1/#future-ticketing-how-to-access-private-calls-authentication
+ */
 export abstract class PrivateClient extends Client implements AuthInterface {
     /**
      * Clear the default in-memory token cache, forcing new tokens to be requested
@@ -126,6 +129,7 @@ export abstract class PrivateClient extends Client implements AuthInterface {
      * The API only accepts the keys in the URL path, so any error is rethrown with them
      * redacted (and without its `cause` or body), in case either includes them. API errors stay
      * FutureTicketingErrors with their status.
+     * @see https://external.futureticketing.ie/v1/#future-ticketing-how-to-access-private-calls-authentication
      */
     async requestAccessToken(): Promise<TokenResponse> {
         const apiKey = this.getApiKey();

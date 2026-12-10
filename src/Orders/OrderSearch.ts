@@ -15,11 +15,16 @@ import { OrderResponse, OrderSummary } from '../Response/Types/Orders.js';
 import { OrderDirection } from '../Types/Ordering.js';
 import { ApiOrderResponse, ApiOrderSummary } from '../Types/Orders.js';
 
-/** The "Order Search" endpoints */
+/**
+ * The "Order Search" endpoints
+ * @see https://external.futureticketing.ie/v1/#private-resources-order-search
+ */
 export class OrderSearch extends PrivateClient {
     /**
      * Search orders. `order` is the field to sort by; `dir` the direction. Send `after_id` in
      * `params` to page through large result sets.
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-search-search-post
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-search-paging-by-order-id
      */
     search = async (
         params: OrderSearchParams = {},
@@ -49,6 +54,7 @@ export class OrderSearch extends PrivateClient {
 
     /**
      * @throws Error when the API returns no order
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-search-searchid-get
      */
     byId = async (orderId: number | string): Promise<OrderResponse> => {
         const timeZone = this.getTimeZone();
@@ -66,16 +72,28 @@ export class OrderSearch extends PrivateClient {
         );
     };
 
+    /**
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-search-searchemail-get
+     */
     byEmail = async (email: string): Promise<PaginatedResponse<OrderResponse>> =>
         this.searchPath(`email/${pathSegment(email, 'email')}`);
 
+    /**
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-search-searchevent-get
+     */
     byEvent = async (eventId: number | string): Promise<PaginatedResponse<OrderResponse>> =>
         this.searchPath(`event/${numericPathSegment(eventId, 'eventId')}`);
 
+    /**
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-search-searchproduct-get
+     */
     byProduct = async (productId: number | string): Promise<PaginatedResponse<OrderResponse>> =>
         this.searchPath(`product/${numericPathSegment(productId, 'productId')}`);
 
-    /** Orders between two dates, sent as `Y-m-d` in the configured time zone */
+    /**
+     * Orders between two dates, sent as `Y-m-d` in the configured time zone
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-search-searchdate-get
+     */
     byDate = async (start: Date, end: Date): Promise<PaginatedResponse<OrderResponse>> => {
         const timeZone = this.getTimeZone();
         return this.searchPath(
@@ -83,6 +101,9 @@ export class OrderSearch extends PrivateClient {
         );
     };
 
+    /**
+     * @see https://external.futureticketing.ie/v1/#private-resources-order-search-searchsummary-post
+     */
     summary = async (params: OrderSummaryParams): Promise<PaginatedResponse<OrderSummary>> => {
         const timeZone = this.getTimeZone();
         const money = this.getMoneyFormat();

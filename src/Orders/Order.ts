@@ -14,6 +14,7 @@ import { OrderSearch } from './OrderSearch.js';
  * ```
  *
  * Each group shares the same config and access token, and can also be created on its own.
+ * @see https://external.futureticketing.ie/v1/#private-resources-orders
  */
 export class Order {
     readonly renewals: OrderRenewals;
