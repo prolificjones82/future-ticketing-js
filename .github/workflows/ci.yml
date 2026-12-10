@@ -41,3 +41,6 @@ jobs:
 
             - name: Run tests
               run: npm test
+
+            - name: Lint package exports and types
+              run: npm run lint:package

@@ -24,7 +24,7 @@ class MockFutureTicketingApi {
         const response = this.routes[`${request.method} ${path}`];
         assert.ok(response, `Unexpected API request: ${request.method} ${path}`);
 
-        return { json: async () => response };
+        return new Response(JSON.stringify(response));
     };
 }
 
@@ -42,7 +42,7 @@ async function withMockApi(routes, run) {
 
 test('event money fields are instantiated as GBP Money values', async () => {
     const events = new Events();
-    events.generateAuthHeaders = () => {};
+    events.generateAuthHeaders = async () => {};
 
     const event = {
         id: 1,
@@ -88,7 +88,6 @@ test('event money fields are instantiated as GBP Money values', async () => {
     await withMockApi(
         {
             'POST /v1/private/event/1/20/start_date': {
-                ok: false,
                 data: [event],
                 currentpage: 1,
                 limit: 20,
@@ -127,7 +126,7 @@ test('event money fields are instantiated as GBP Money values', async () => {
 
 test('single event discount is instantiated as a GBP Money value', async () => {
     const events = new Events();
-    events.generateAuthHeaders = () => {};
+    events.generateAuthHeaders = async () => {};
 
     const response = {
         event: [
@@ -159,7 +158,6 @@ test('single event discount is instantiated as a GBP Money value', async () => {
     await withMockApi(
         {
             'GET /v1/private/event/get/event-1': {
-                ok: false,
                 data: response,
             },
         },
@@ -182,12 +180,11 @@ test('single event discount is instantiated as a GBP Money value', async () => {
 
 test('event search Date params are sent as FT formatted strings', async () => {
     const events = new Events();
-    events.generateAuthHeaders = () => {};
+    events.generateAuthHeaders = async () => {};
 
     await withMockApi(
         {
             'POST /v1/private/event/1/20/start_date': {
-                ok: false,
                 data: [],
                 currentpage: 1,
                 limit: 20,

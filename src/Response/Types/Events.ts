@@ -1,5 +1,5 @@
-import { Stile } from '../../Types/Stile';
-import type { Money } from '../../Types/Money';
+import { Stile } from '../../Types/Stile.js';
+import type { Money } from '../../Types/Money.js';
 
 export type EventBase = {
     id: number;

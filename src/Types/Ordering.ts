@@ -1,4 +1,4 @@
-import { EventSearchParams } from '../Request/Events';
+import { EventSearchParams } from '../Request/Events.js';
 
 export type OrderDirection = 'asc' | 'desc';
 

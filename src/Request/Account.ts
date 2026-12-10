@@ -1,5 +1,5 @@
-import { CustomerAddress } from '../Types/Address';
-import { FutureTicketingPublicRequest, FutureTicketingRequest } from './FutureTicketingRequest';
+import { CustomerAddress } from '../Types/Address.js';
+import { FutureTicketingPublicRequest, FutureTicketingRequest } from './FutureTicketingRequest.js';
 
 export interface LoginCustomerRequest extends FutureTicketingPublicRequest {
     username: string;

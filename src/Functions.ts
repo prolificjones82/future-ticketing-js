@@ -1,9 +1,9 @@
-import { PaginatedResponse } from './Response/PaginatedResponse';
-import { EventResponse } from './Response/Types/Events';
-import { ApiEventResponse } from './Types/Events';
-import { Money } from './Types/Money';
-import { EventSearchParams } from './Request/Events';
-import { FT_DATE_FORMAT, FT_DATETIME_FORMAT } from './Constants';
+import { PaginatedResponse } from './Response/PaginatedResponse.js';
+import { EventResponse } from './Response/Types/Events.js';
+import { ApiEventResponse } from './Types/Events.js';
+import { Money } from './Types/Money.js';
+import { EventSearchParams } from './Request/Events.js';
+import { FT_DATE_FORMAT, FT_DATETIME_FORMAT } from './Constants.js';
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 

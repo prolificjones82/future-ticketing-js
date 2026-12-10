@@ -1,0 +1,295 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import { Account } from '../dist/Account/Account.js';
+import { AccountPublic } from '../dist/Account/AccountPublic.js';
+import { PrivateClient } from '../dist/Client/PrivateClient.js';
+
+process.env.FUTURE_TICKETING_BASE_URL = 'https://external.futureticketing.ie';
+process.env.FUTURE_TICKETING_VERSION = 'v1';
+process.env.FUTURE_TICKETING_API_KEY = 'api-key';
+process.env.FUTURE_TICKETING_PRIVATE_KEY = 'private-key';
+process.env.FUTURE_TICKETING_CLIENT_UUID = 'client-uuid';
+
+const TOKEN_PATH = '/v1/oauth/token/api-key/private-key';
+const PASSWORD_PATH = '/v1/private/account/customer/changepass';
+const passwordRequest = {
+    account_uuid: 'account-uuid',
+    new_password: 'new-password',
+    confirm_password: 'new-password',
+};
+
+const json = (body, status = 200) =>
+    new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+    });
+
+async function withFetch(handler, run) {
+    const originalFetch = globalThis.fetch;
+    const calls = [];
+
+    globalThis.fetch = async (url, options) => {
+        const call = { url: new URL(String(url)), path: new URL(String(url)).pathname, options };
+        calls.push(call);
+        return handler(call);
+    };
+
+    try {
+        return await run(calls);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+}
+
+const futureExpiry = () => new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
+class RecordingTokenStore {
+    constructor(initial = {}) {
+        this.items = new Map(Object.entries(initial));
+        this.sets = [];
+    }
+    async get(key) {
+        return this.items.get(key) ?? null;
+    }
+    async set(key, token) {
+        this.sets.push({ key, token });
+        this.items.set(key, token);
+    }
+}
+
+beforeEach(() => {
+    PrivateClient.clearTokenCache();
+});
+
+test('private requests send the access token as a Bearer Authorization header', async () => {
+    await withFetch(
+        ({ path }) =>
+            path === TOKEN_PATH
+                ? json({ token: 'abc123', expire: futureExpiry() })
+                : json({ data: { reset: true } }),
+        async (calls) => {
+            await new Account(null).changePassword(passwordRequest);
+
+            const apiCall = calls.find(({ path }) => path === PASSWORD_PATH);
+            assert.ok(apiCall, 'changepass endpoint was not called');
+            assert.equal(
+                new Headers(apiCall.options.headers).get('Authorization'),
+                'Bearer abc123',
+            );
+        },
+    );
+});
+
+test('a valid cached access token is reused instead of requesting a new one', async () => {
+    await withFetch(
+        ({ path }) =>
+            path === TOKEN_PATH
+                ? json({ token: 'abc123', expire: futureExpiry() })
+                : json({ data: { reset: true } }),
+        async (calls) => {
+            const account = new Account(null);
+            await account.changePassword(passwordRequest);
+            await account.changePassword(passwordRequest);
+            await new Account(null).changePassword(passwordRequest);
+
+            assert.equal(calls.filter(({ path }) => path === TOKEN_PATH).length, 1);
+        },
+    );
+});
+
+test('a token expiring later today is still treated as valid', async () => {
+    const tokenStore = new RecordingTokenStore({
+        'ftToken:api-key': { token: 'cached-token', expiresAt: Date.now() + 60 * 1000 },
+    });
+
+    await withFetch(
+        () => json({ token: 'new-token', expire: futureExpiry() }),
+        async (calls) => {
+            assert.equal(await new Account({ tokenStore }).getAccessToken(), 'cached-token');
+            assert.equal(calls.length, 0);
+        },
+    );
+});
+
+test('an expired cached token is replaced with a new one', async () => {
+    const tokenStore = new RecordingTokenStore({
+        'ftToken:api-key': { token: 'old-token', expiresAt: Date.now() - 1000 },
+    });
+    const expire = futureExpiry();
+
+    await withFetch(
+        () => json({ token: 'new-token', expire }),
+        async (calls) => {
+            assert.equal(await new Account({ tokenStore }).getAccessToken(), 'new-token');
+            assert.equal(calls.length, 1);
+            assert.equal(calls[0].path, TOKEN_PATH);
+            assert.deepEqual(tokenStore.sets, [
+                {
+                    key: 'ftToken:api-key',
+                    token: { token: 'new-token', expiresAt: new Date(expire).getTime() },
+                },
+            ]);
+        },
+    );
+});
+
+test('works without sessionStorage being defined', async () => {
+    assert.equal(typeof globalThis.sessionStorage, 'undefined');
+
+    await withFetch(
+        () => json({ token: 'abc123', expire: futureExpiry() }),
+        async () => {
+            assert.equal(await new Account().getAccessToken(), 'abc123');
+        },
+    );
+});
+
+test('clearTokenCache forces a new token to be requested', async () => {
+    await withFetch(
+        () => json({ token: 'abc123', expire: futureExpiry() }),
+        async (calls) => {
+            await new Account().getAccessToken();
+            PrivateClient.clearTokenCache();
+            await new Account().getAccessToken();
+
+            assert.equal(calls.length, 2);
+        },
+    );
+});
+
+test('the in-memory cache is kept separately for each API key', async () => {
+    await withFetch(
+        ({ path }) => json({ token: `token-for-${path.split('/')[4]}`, expire: futureExpiry() }),
+        async (calls) => {
+            assert.equal(await new Account().getAccessToken(), 'token-for-api-key');
+            assert.equal(
+                await new Account({ apiKey: 'other-key' }).getAccessToken(),
+                'token-for-other-key',
+            );
+            assert.equal(calls.length, 2);
+        },
+    );
+});
+
+test('config passed to the constructor is used without any environment variables', async () => {
+    const savedEnv = { ...process.env };
+    for (const key of Object.keys(process.env)) {
+        if (key.startsWith('FUTURE_TICKETING_')) delete process.env[key];
+    }
+
+    try {
+        await withFetch(
+            ({ path }) =>
+                path === '/v2/oauth/token/cfg-api/cfg-private'
+                    ? json({ token: 'cfg-token', expire: futureExpiry() })
+                    : json({ data: { reset: true } }),
+            async (calls) => {
+                const config = {
+                    baseUrl: 'https://cfg.example.test',
+                    version: 'v2',
+                    apiKey: 'cfg-api',
+                    privateKey: 'cfg-private',
+                    clientUUID: 'cfg-client',
+                };
+
+                await new Account(config).changePassword(passwordRequest);
+                assert.equal(
+                    new Headers(calls.at(-1).options.headers).get('Authorization'),
+                    'Bearer cfg-token',
+                );
+
+                await new AccountPublic(config).loginCustomer({ username: 'a', password: 'b' });
+                assert.equal(JSON.parse(calls.at(-1).options.body).client_uuid, 'cfg-client');
+            },
+        );
+    } finally {
+        Object.assign(process.env, savedEnv);
+    }
+});
+
+test('constructor config takes precedence over environment variables', async () => {
+    await withFetch(
+        () => json({ token: 'abc123', expire: futureExpiry() }),
+        async (calls) => {
+            await new Account({ baseUrl: 'https://override.example.test' }).getAccessToken();
+            assert.equal(calls.length, 1);
+            assert.equal(calls[0].url.host, 'override.example.test');
+        },
+    );
+});
+
+test('constructor headers are sent with every request', async () => {
+    await withFetch(
+        () => json({ token: 'abc123', expire: futureExpiry() }),
+        async (calls) => {
+            await new AccountPublic({ headers: { 'X-Custom': 'yes' } }).loginCustomer({
+                username: 'a',
+                password: 'b',
+            });
+            assert.equal(new Headers(calls[0].options.headers).get('X-Custom'), 'yes');
+        },
+    );
+});
+
+test('a non-2xx response throws with the API message', async () => {
+    await withFetch(
+        () => json({ message: 'Invalid credentials' }, 401),
+        async () => {
+            await assert.rejects(
+                new AccountPublic(null).loginCustomer({ username: 'a', password: 'b' }),
+                { message: 'Invalid credentials' },
+            );
+        },
+    );
+});
+
+test('a non-2xx response without a JSON body throws with the HTTP status', async () => {
+    await withFetch(
+        () => new Response('<html>Bad Gateway</html>', { status: 502 }),
+        async () => {
+            await assert.rejects(
+                new AccountPublic(null).loginCustomer({ username: 'a', password: 'b' }),
+                /502/,
+            );
+        },
+    );
+});
+
+test('a 2xx response with a non-JSON body throws a clear error', async () => {
+    await withFetch(
+        () => new Response('<html>oops</html>', { status: 200 }),
+        async () => {
+            await assert.rejects(
+                new AccountPublic(null).loginCustomer({ username: 'a', password: 'b' }),
+                { message: 'Future Ticketing API returned a non-JSON response (HTTP 200)' },
+            );
+        },
+    );
+});
+
+test('a 2xx response with ok: false throws with the API message', async () => {
+    await withFetch(
+        () => json({ ok: false, message: 'Account locked' }),
+        async () => {
+            await assert.rejects(
+                new AccountPublic(null).loginCustomer({ username: 'a', password: 'b' }),
+                { message: 'Account locked' },
+            );
+        },
+    );
+});
+
+test('private client applies the same error handling', async () => {
+    const tokenStore = new RecordingTokenStore({
+        'ftToken:api-key': { token: 'cached-token', expiresAt: Date.now() + 60 * 60 * 1000 },
+    });
+
+    await withFetch(
+        () => json({ ok: false, message: 'Not allowed' }),
+        async () => {
+            await assert.rejects(new Account({ tokenStore }).changePassword(passwordRequest), {
+                message: 'Not allowed',
+            });
+        },
+    );
+});
