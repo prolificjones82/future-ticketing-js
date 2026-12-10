@@ -293,3 +293,34 @@ test('private client applies the same error handling', async () => {
         },
     );
 });
+
+test('API and private keys are encoded in the token path', async () => {
+    await withFetch(
+        (call) =>
+            call.path.startsWith('/v1/oauth/token/')
+                ? json({ data: { token: 'new-token', expire: futureExpiry() } })
+                : json({ data: { reset: true } }),
+        async (calls) => {
+            await new Account({ apiKey: 'key/a', privateKey: 'secret?b#c' }).changePassword(
+                passwordRequest,
+            );
+            assert.equal(calls[0].path, '/v1/oauth/token/key%2Fa/secret%3Fb%23c');
+        },
+    );
+});
+
+test('token request errors never include the API or private key', async () => {
+    await withFetch(
+        (call) => {
+            throw new TypeError(`Failed to parse URL from ${call.url}`, { cause: call.url });
+        },
+        async () => {
+            await assert.rejects(new Account().changePassword(passwordRequest), (error) => {
+                const text = `${error.message} ${String(error.cause ?? '')} ${error.stack}`;
+                assert.doesNotMatch(text, /api-key|private-key/);
+                assert.match(error.message, /Failed to parse URL from .*\[redacted\]/);
+                return true;
+            });
+        },
+    );
+});

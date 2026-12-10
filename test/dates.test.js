@@ -206,7 +206,7 @@ test('getEvent converts event and stile dates', async () => {
             },
         },
         async () => {
-            const result = await events.getEvent('event-1');
+            const result = await events.getEvent('1');
 
             assert.equal(iso(result.event[0].datetime), '2026-10-20T18:00:00.000Z');
             assert.equal(iso(result.event[0].close_postage_datetime), '2026-10-18T11:00:00.000Z');

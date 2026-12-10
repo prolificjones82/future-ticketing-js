@@ -13,6 +13,7 @@ import {
 import { CustomerAddress } from '../Types/Address.js';
 import { PaginatedResponse } from '../Response/PaginatedResponse.js';
 import { OrderDirection } from '../Types/Ordering.js';
+import { numericPathSegment, pathSegment } from '../Functions.js';
 
 export class Account extends PrivateClient {
     changePassword = async (data: ChangePasswordRequest): Promise<UpdatedPasswordResponse> => {
@@ -28,10 +29,11 @@ export class Account extends PrivateClient {
         customerId: string,
         data: UpdateCustomerRequest,
     ): Promise<UpdatedResponse> => {
+        const id = numericPathSegment(customerId, 'customerId');
         await this.generateAuthHeaders();
         return await this.makeRequest<UpdatedResponse>(
             'put',
-            `/private/account/update/${customerId}`,
+            `/private/account/update/${id}`,
             data,
         );
     };
@@ -42,21 +44,28 @@ export class Account extends PrivateClient {
         limit: number = 20,
         order: OrderDirection = 'asc',
     ): Promise<PaginatedResponse<CustomerAddress>> => {
+        const path = [
+            'private/account',
+            numericPathSegment(accountId, 'accountId'),
+            'address',
+            numericPathSegment(page, 'page'),
+            numericPathSegment(limit, 'limit'),
+            pathSegment(order, 'order'),
+        ].join('/');
         await this.generateAuthHeaders();
-        return await this.makeRequest<PaginatedResponse<CustomerAddress>>(
-            'get',
-            `/private/account/${accountId}/address/${page}/${limit}/${String(order)}`,
-        );
+        return await this.makeRequest<PaginatedResponse<CustomerAddress>>('get', path);
     };
 
     getCustomerAddress = async (
         accountId: string,
         addressId: string,
     ): Promise<GetCustomerAddressResponse> => {
+        const account = numericPathSegment(accountId, 'accountId');
+        const address = numericPathSegment(addressId, 'addressId');
         await this.generateAuthHeaders();
         return await this.makeRequest<GetCustomerAddressResponse>(
             'get',
-            `private/account/${accountId}/address/get/${addressId}`,
+            `private/account/${account}/address/get/${address}`,
         );
     };
 
@@ -64,11 +73,12 @@ export class Account extends PrivateClient {
         accountId: string,
         data: CustomerAddress,
     ): Promise<AddCustomerAddressResponse> => {
+        const account = numericPathSegment(accountId, 'accountId');
         await this.generateAuthHeaders();
 
         return await this.makeRequest<AddCustomerAddressResponse>(
             'put',
-            `/private/account/${accountId}/address/add`,
+            `/private/account/${account}/address/add`,
             { accountaddress: [data] } as AccountAddressRequest,
         );
     };
@@ -78,10 +88,12 @@ export class Account extends PrivateClient {
         addressId: string,
         data: CustomerAddress,
     ): Promise<UpdatedResponse> => {
+        const account = numericPathSegment(accountId, 'accountId');
+        const address = numericPathSegment(addressId, 'addressId');
         await this.generateAuthHeaders();
         return await this.makeRequest<UpdatedResponse>(
             'put',
-            `private/account/${accountId}/address/update/${addressId}`,
+            `private/account/${account}/address/update/${address}`,
             data,
         );
     };

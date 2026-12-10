@@ -158,16 +158,16 @@ test('single event discount is instantiated as a GBP Money value', async () => {
 
     await withMockApi(
         {
-            'GET /v1/private/event/get/event-1': {
+            'GET /v1/private/event/get/1': {
                 data: response,
             },
         },
         async (api) => {
-            const result = await events.getEvent('event-1');
+            const result = await events.getEvent('1');
 
             assert.equal(api.requests.length, 1);
             assert.deepEqual(api.requests[0], {
-                url: 'https://external.futureticketing.ie/v1/private/event/get/event-1',
+                url: 'https://external.futureticketing.ie/v1/private/event/get/1',
                 method: 'GET',
                 body: undefined,
             });
@@ -215,4 +215,16 @@ test('event search Date params are sent as FT formatted strings', async () => {
             });
         },
     );
+});
+
+test('Events methods reject unsafe path values without calling the API', async () => {
+    const events = new Events();
+    events.generateAuthHeaders = async () => {};
+
+    await withMockApi({}, async (api) => {
+        await assert.rejects(events.getEvent('..'), /Invalid eventId/);
+        await assert.rejects(events.listEvents(undefined, '2/../1'), /Invalid page/);
+        await assert.rejects(events.listEvents(undefined, 1, 20, '..'), /Invalid order/);
+        assert.equal(api.requests.length, 0);
+    });
 });

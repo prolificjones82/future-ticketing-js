@@ -3,7 +3,7 @@ import { FutureTicketingRequest } from '../Request/FutureTicketingRequest.js';
 import { Client } from './Client.js';
 import { AuthInterface } from './Interface/AuthInterface.js';
 import { TokenResponse } from '../Response/Types/TokenResponse.js';
-import { isPaginatedResponse } from '../Functions.js';
+import { isPaginatedResponse, pathSegment } from '../Functions.js';
 import { MemoryTokenStore, TokenStore } from './TokenStore.js';
 
 /** Shared by every PrivateClient in this process / isolate that has no custom tokenStore */
@@ -82,11 +82,29 @@ export abstract class PrivateClient extends Client implements AuthInterface {
         return token ?? null;
     }
 
+    /**
+     * The API only accepts the keys in the URL path, so any error is rethrown with them
+     * redacted (and without its `cause`), in case the message includes the URL.
+     */
     async requestAccessToken(): Promise<TokenResponse> {
-        return await this.makeRequest<TokenResponse>(
-            'GET',
-            `/oauth/token/${this.getApiKey()}/${this.getPrivateKey()}`,
-        );
+        const apiKey = this.getApiKey();
+        const privateKey = this.getPrivateKey();
+
+        try {
+            return await this.makeRequest<TokenResponse>(
+                'GET',
+                `/oauth/token/${pathSegment(apiKey, 'apiKey')}/${pathSegment(privateKey, 'privateKey')}`,
+            );
+        } catch (error) {
+            let message = error instanceof Error ? error.message : String(error);
+            for (const secret of [privateKey, apiKey]) {
+                for (const form of new Set([secret, encodeURIComponent(secret)])) {
+                    if (!form) continue;
+                    message = message.split(form).join('[redacted]');
+                }
+            }
+            throw new Error(message);
+        }
     }
 
     async generateAuthHeaders(): Promise<void> {

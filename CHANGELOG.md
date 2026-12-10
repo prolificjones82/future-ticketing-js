@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- IDs, page numbers and limits in URL paths must be non-negative integers (as a number or
+  numeric string), and other path values are URL-encoded. Anything else throws before a
+  request is sent, so caller input like `../x` can't change which endpoint is called.
+- Errors from the access token request have the API key and private key redacted.
 - **Breaking:** the package is renamed to `@prolificjones82/future-ticketing-js` and is
   published to npm.
 - **Breaking:** requires Node.js 22 or later.

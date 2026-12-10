@@ -69,14 +69,14 @@ test('Account methods send expected API requests', async () => {
         },
         {
             call: () =>
-                account.updateCustomerAccount('customer-1', {
+                account.updateCustomerAccount('101', {
                     email: 'person@example.test',
                     firstName: 'Taylor',
                     lastName: 'Example',
                     mobile: '123456789',
                 }),
             method: 'put',
-            path: '/private/account/update/customer-1',
+            path: '/private/account/update/101',
             response: { updated: 'customer', id: 1 },
             body: {
                 email: 'person@example.test',
@@ -86,9 +86,9 @@ test('Account methods send expected API requests', async () => {
             },
         },
         {
-            call: () => account.listCustomerAddresses('account-1', 2, 15, 'desc'),
+            call: () => account.listCustomerAddresses('10', 2, 15, 'desc'),
             method: 'get',
-            path: '/private/account/account-1/address/2/15/desc',
+            path: '/private/account/10/address/2/15/desc',
             response: {
                 data: [accountAddress],
                 currentpage: 2,
@@ -97,22 +97,22 @@ test('Account methods send expected API requests', async () => {
             },
         },
         {
-            call: () => account.getCustomerAddress('account-1', 'address-1'),
+            call: () => account.getCustomerAddress('10', '5'),
             method: 'get',
-            path: 'private/account/account-1/address/get/address-1',
+            path: 'private/account/10/address/get/5',
             response: { data: [accountAddress] },
         },
         {
-            call: () => account.addCustomerAddress('account-1', accountAddress),
+            call: () => account.addCustomerAddress('10', accountAddress),
             method: 'put',
-            path: '/private/account/account-1/address/add',
+            path: '/private/account/10/address/add',
             response: { added: 'address', id: 5, data: accountAddress },
             body: { accountaddress: [accountAddress] },
         },
         {
-            call: () => account.updateCustomerAddress('account-1', 'address-1', accountAddress),
+            call: () => account.updateCustomerAddress('10', '5', accountAddress),
             method: 'put',
-            path: 'private/account/account-1/address/update/address-1',
+            path: 'private/account/10/address/update/5',
             response: { updated: 'address', id: 5 },
             body: accountAddress,
         },
@@ -145,7 +145,7 @@ test('Account address listing preserves paginated response metadata', async () =
     };
 
     await withFetchResponse(paginatedResponse, async () => {
-        assert.deepEqual(await account.listCustomerAddresses('account-1'), paginatedResponse);
+        assert.deepEqual(await account.listCustomerAddresses('10'), paginatedResponse);
     });
 });
 
@@ -234,4 +234,16 @@ test('AccountPublic preserves a caller-provided client UUID', async () => {
             assert.equal(calls[0].options.body, JSON.stringify(input));
         },
     );
+});
+
+test('Account methods reject non-numeric IDs without calling the API', async () => {
+    const account = createPrivateAccount();
+
+    await withFetchResponse({ data: {} }, async (calls) => {
+        await assert.rejects(account.getCustomerAddress('10', '..'), /Invalid addressId/);
+        await assert.rejects(account.getCustomerAddress('../x', '5'), /Invalid accountId/);
+        await assert.rejects(account.updateCustomerAccount('1?admin=1', {}), /Invalid customerId/);
+        await assert.rejects(account.listCustomerAddresses('10', 0.5), /Invalid page/);
+        assert.equal(calls.length, 0);
+    });
 });

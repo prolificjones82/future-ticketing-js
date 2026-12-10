@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
     formatDate,
     isPaginatedResponse,
+    numericPathSegment,
+    pathSegment,
     toEventResponse,
     toEventSearchBody,
 } from '../dist/Functions.js';
@@ -105,5 +107,31 @@ test('isPaginatedResponse rejects values with missing or incorrectly typed field
         { data: [], currentpage: 1, limit: 20, total: '0' },
     ]) {
         assert.equal(isPaginatedResponse(value), false);
+    }
+});
+
+test('numericPathSegment accepts numeric IDs as strings or numbers', () => {
+    assert.equal(numericPathSegment('123', 'eventId'), '123');
+    assert.equal(numericPathSegment(45, 'eventId'), '45');
+});
+
+test('numericPathSegment rejects anything that is not a non-negative integer', () => {
+    for (const value of ['', '.', '..', '../x', 'a?b=c', '1a', ' 1', '-1', -1, 1.5, NaN]) {
+        assert.throws(() => numericPathSegment(value, 'eventId'), {
+            message: 'Invalid eventId: expected a non-negative integer',
+        });
+    }
+});
+
+test('pathSegment encodes characters that would change the URL', () => {
+    assert.equal(pathSegment('a/b?c#d', 'apiKey'), 'a%2Fb%3Fc%23d');
+    assert.equal(pathSegment('start_date', 'order'), 'start_date');
+});
+
+test('pathSegment rejects empty and dot segments', () => {
+    for (const value of ['', '.', '..']) {
+        assert.throws(() => pathSegment(value, 'apiKey'), {
+            message: 'Invalid apiKey: must not be empty, "." or ".."',
+        });
     }
 });

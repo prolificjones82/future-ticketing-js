@@ -204,3 +204,35 @@ export const isPaginatedResponse = (value: unknown): value is PaginatedResponse<
         typeof value.total === 'number'
     );
 };
+
+/**
+ * Validate a numeric URL path value (Future Ticketing IDs, page numbers and limits), so caller
+ * input can't change which endpoint is called
+ *
+ * @throws Error when `value` isn't a non-negative integer
+ */
+export const numericPathSegment = (value: string | number, name: string): string => {
+    const segment = String(value);
+
+    if (!/^\d+$/.test(segment)) {
+        throw new Error(`Invalid ${name}: expected a non-negative integer`);
+    }
+
+    return segment;
+};
+
+/**
+ * Encode a free-text URL path value. `encodeURIComponent` leaves `.` alone, and URL parsing
+ * treats `.` and `..` as directory steps, so those are rejected along with empty values.
+ *
+ * @throws Error when `value` is empty, `.` or `..`
+ */
+export const pathSegment = (value: string, name: string): string => {
+    const segment = String(value);
+
+    if (segment === '' || segment === '.' || segment === '..') {
+        throw new Error(`Invalid ${name}: must not be empty, "." or ".."`);
+    }
+
+    return encodeURIComponent(segment);
+};

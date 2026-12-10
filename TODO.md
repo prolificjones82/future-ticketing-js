@@ -25,11 +25,12 @@
 
 ## Security
 
-- [ ] Encode IDs in URL paths with `encodeURIComponent` (`Account`, `Events`). An ID from user
-      input such as `../x` or `a?b=c` can currently change which endpoint is called.
-- [ ] The token request puts the API key and private key in the URL path
-      (`/oauth/token/{apiKey}/{privateKey}`), where logs and proxies can record them. Use another
-      method if the API offers one.
+- [x] Validate IDs in URL paths (`numericPathSegment` / `pathSegment` in `Functions.ts`), so user
+      input such as `../x` or `a?b=c` can't change which endpoint is called.
+- [x] The token request has to put the API key and private key in the URL path
+      (`/oauth/token/{apiKey}/{privateKey}`); the API offers no alternative. The SDK encodes them
+      and redacts them from token request errors. Consuming apps must not log outgoing request
+      URLs.
 - [ ] Pin GitHub Actions in `.github/workflows/ci.yml` to commit SHAs instead of version tags.
 
 ## Bugs and rough edges
