@@ -16,35 +16,15 @@ check each fix against the live API before relying on it.
 
 ### Account
 
-- [x] `addCustomerAddress` sends `PUT`, but the docs say `POST`. The `{ accountaddress: [address] }`
-      wrapping is correct.
-- [ ] Address requests use `CustomerAddress`, which is the response shape. The API expects
-      `name`, `address1` (required), `address2`–`address6`, `county`, `postcode`, `country`
-      (required, a country **ID**) and `phone`. Updates also accept `update_active_order` and
-      `archived`. As it stands, `country` is sent as the country name. Add an `AddressRequest`
-      type for both methods.
-- [x] `updateCustomerAddress`: the docs say the body goes "within an `accountaddress` array", but
-      their sample sends it flat, as the SDK does. Check which one the live API accepts.
-- [ ] `getCustomerAddress` returns `{ data: [address] }`, which `PrivateClient.makeRequest`
-      unwraps to `CustomerAddress[]`. `GetCustomerAddressResponse` is typed
-      `{ data: CustomerAddress[] }`, which is wrong. Return `CustomerAddress[]`, or the single
-      address.
-- [ ] The address list response uses `current_page`, not `currentpage`, so
-      `isPaginatedResponse` fails. The SDK then returns the bare array and drops the paging
-      fields. Accept both spellings and normalise to `currentpage`.
-- [ ] `addCustomerAddress` returns a top-level array `[{ added, id, data: { id, uuid } }]`,
-      not the `AddCustomerAddressResponse` object, and its `data` is `{ id, uuid }`, not a full
-      address.
-- [ ] `updateCustomerAccount` and `updateCustomerAddress` return `{ data: [{ updated, id }] }`,
-      which is unwrapped to an array whose `id` is a string. `UpdatedResponse` expects a single
-      object with a numeric `id`.
-- [ ] `changePassword` is documented as returning `{ sent: true }`, but is typed as
-      `{ reset: boolean }`.
-- [ ] `UpdateCustomerRequest` uses `firstName` / `lastName`, but the docs send `first_name` /
-      `second_name`. `registerCustomer` uses `first_name` / `last_name`. Check the names on the
-      live API.
-- [ ] `loginCustomer` returns `{ token, expire, account_id }`, but is typed with `TokenResponse`,
-      which has no `account_id`. Split it from the access token response type.
+- [x] Account methods match the docs: `addCustomerAddress` sends `POST`; address requests use
+      `AddressRequest` / `UpdateAddressRequest` (country as an ID); `updateCustomerAddress` wraps
+      the address in `accountaddress`; single results are unwrapped from their arrays with
+      numeric IDs; `current_page` is normalised to `currentpage`; `UpdateCustomerRequest` uses
+      `first_name` / `second_name`; `changePassword` returns `{ sent }`; `loginCustomer`
+      returns `CustomerLoginResponse` with `account_id`.
+- [ ] Check these against the live API, in particular whether `updateCustomerAddress` accepts
+      the `accountaddress` wrapping (the docs' text says it does, their sample sends it flat),
+      and whether `update_active_order` belongs inside the address or next to `accountaddress`.
 
 ### Events
 

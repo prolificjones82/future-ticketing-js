@@ -275,14 +275,24 @@ copy of your request, so the object you pass in isn't changed.
 
 ### `Account`
 
-| Method                                                                  | Endpoint                                                          |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `changePassword(data)`                                                  | `POST /private/account/customer/changepass`                       |
-| `updateCustomerAccount(customerId, data)`                               | `PUT /private/account/update/{customerId}`                        |
-| `listCustomerAddresses(accountId, page = 1, limit = 20, order = 'asc')` | `GET /private/account/{accountId}/address/{page}/{limit}/{order}` |
-| `getCustomerAddress(accountId, addressId)`                              | `GET /private/account/{accountId}/address/get/{addressId}`        |
-| `addCustomerAddress(accountId, address)`                                | `PUT /private/account/{accountId}/address/add`                    |
-| `updateCustomerAddress(accountId, addressId, address)`                  | `PUT /private/account/{accountId}/address/update/{addressId}`     |
+| Method                                                                  | Endpoint                                                          | Returns                                                  |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------- |
+| `changePassword(data)`                                                  | `POST /private/account/customer/changepass`                       | `{ sent }`                                               |
+| `updateCustomerAccount(customerId, data)`                               | `PUT /private/account/update/{customerId}`                        | `{ updated, id }`                                        |
+| `listCustomerAddresses(accountId, page = 1, limit = 20, order = 'asc')` | `GET /private/account/{accountId}/address/{page}/{limit}/{order}` | `{ data: CustomerAddress[], currentpage, limit, total }` |
+| `getCustomerAddress(accountId, addressId)`                              | `GET /private/account/{accountId}/address/get/{addressId}`        | `CustomerAddress`                                        |
+| `addCustomerAddress(accountId, address)`                                | `POST /private/account/{accountId}/address/add`                   | `{ added, id, data: { id, uuid } }`                      |
+| `updateCustomerAddress(accountId, addressId, address)`                  | `PUT /private/account/{accountId}/address/update/{addressId}`     | `{ updated, id }`                                        |
+
+- `updateCustomerAccount` only needs the fields being changed (`email`, `first_name`,
+  `second_name`, `mobile`, etc.).
+- `addCustomerAddress` and `updateCustomerAddress` take an address request: `address1` and
+  `country` (a Future Ticketing country **ID**, not a name) are required; `name`,
+  `address2`–`address6`, `county`, `postcode` and `phone` are optional. Updates also accept
+  `update_active_order` and `archived`. The SDK wraps the address as
+  `{ accountaddress: [address] }` for you.
+- The API wraps single results in an array and sends some IDs as strings. These methods return
+  the single object, with `id` as a number.
 
 ### `Events`
 
@@ -303,8 +313,10 @@ is sent, so input taken from a URL or form can't change which endpoint is called
 
 ### Responses
 
-- List methods return `{ data, currentpage, limit, total }`.
-- Other private methods return the API's `data` object directly.
+- List methods return `{ data, currentpage, limit, total }` (`current_page` from the API is
+  renamed to `currentpage`).
+- Other private methods return the API's `data` object directly, or the single result described
+  above.
 - Monetary fields on events and products (`discount`, `prebook_fee`, `price`, `cost`, `vat`)
   are `Money` instances: use `.amount` for the number or `.format()` for a currency string such
   as `£1.50`. See [Money](#money).

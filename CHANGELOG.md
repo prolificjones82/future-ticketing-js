@@ -36,6 +36,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `Account` methods now match the Future Ticketing API docs:
+    - `addCustomerAddress` sends `POST` (was `PUT`), and `updateCustomerAddress` wraps the
+      address as `{ accountaddress: [address] }`.
+    - Both take a new `AddressRequest` / `UpdateAddressRequest` (`address1`, `country` as a
+      country ID, optional `name`, `county`, etc.) instead of the response-shaped
+      `CustomerAddress`.
+    - `getCustomerAddress` returns a single `CustomerAddress` (was `{ data: CustomerAddress[] }`)
+      and throws if none is returned. `addCustomerAddress` returns
+      `{ added, id, data: { id, uuid } }`, and `updateCustomerAccount` /
+      `updateCustomerAddress` return `{ updated, id }`, with `id` as a number.
+    - `UpdateCustomerRequest` uses `first_name` / `second_name` (was `firstName` / `lastName`),
+      every field is optional, and it adds the other documented account fields.
+    - `changePassword` is typed as returning `{ sent }` (was `{ reset }`).
+    - `loginCustomer` returns `CustomerLoginResponse`, which includes `account_id`.
+    - `CustomerAddress.uuid` is optional, since address lists don't include it.
+- Paginated responses that use `current_page` (e.g. address lists) are normalised to
+  `currentpage`, so the paging fields are no longer dropped.
 - IDs, page numbers and limits in URL paths must be non-negative integers (as a number or
   numeric string), and other path values are URL-encoded. Anything else throws before a
   request is sent, so caller input like `../x` can't change which endpoint is called.

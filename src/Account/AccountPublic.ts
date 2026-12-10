@@ -1,10 +1,10 @@
 import { Client } from '../Client/index.js';
 import {
+    CustomerLoginResponse,
     ForgottenPasswordResponse,
     RegisterCustomerResponse,
     ResetPasswordResponse,
 } from '../Response/Types/Account.js';
-import { TokenResponse } from '../Response/Types/TokenResponse.js';
 import {
     ForgottenPasswordRequest,
     LoginCustomerRequest,
@@ -22,8 +22,8 @@ export class AccountPublic extends Client {
         return { ...data, client_uuid: data.client_uuid || this.getClientUUID() };
     }
 
-    loginCustomer = async (data: LoginCustomerRequest): Promise<TokenResponse> => {
-        return await this.makeRequest<TokenResponse>(
+    loginCustomer = async (data: LoginCustomerRequest): Promise<CustomerLoginResponse> => {
+        return await this.makeRequest<CustomerLoginResponse>(
             'post',
             '/public/login/customer',
             this.withClientUUID(data),

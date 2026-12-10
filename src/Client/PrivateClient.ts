@@ -3,7 +3,7 @@ import { FutureTicketingRequest } from '../Request/FutureTicketingRequest.js';
 import { Client } from './Client.js';
 import { AuthInterface } from './Interface/AuthInterface.js';
 import { TokenResponse } from '../Response/Types/TokenResponse.js';
-import { isPaginatedResponse, pathSegment } from '../Functions.js';
+import { isPaginatedResponse, normalisePagination, pathSegment } from '../Functions.js';
 import { MemoryTokenStore, TokenStore } from './TokenStore.js';
 
 /** Shared by every PrivateClient in this process / isolate that has no custom tokenStore */
@@ -45,7 +45,9 @@ export abstract class PrivateClient extends Client implements AuthInterface {
             `${this.getBaseUrl()}/${this.getVersion()}/${requestPath}`,
             params,
         );
-        const response = await this.parseResponse(request);
+        const response = normalisePagination(await this.parseResponse(request)) as {
+            data?: unknown;
+        } | null;
 
         if (response?.data && !isPaginatedResponse(response)) {
             return response.data as T;

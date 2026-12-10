@@ -245,3 +245,43 @@ export const pathSegment = (value: string, name: string): string => {
 
     return encodeURIComponent(segment);
 };
+
+/**
+ * The API wraps most single results in an array (e.g. `[{ updated, id }]`). Return the first
+ * element, or the value itself if it isn't an array.
+ *
+ * @throws Error when the array is empty
+ */
+export const firstResult = <T>(value: T | T[]): T => {
+    if (!Array.isArray(value)) return value;
+
+    if (value.length === 0) {
+        throw new Error('Future Ticketing API returned no result');
+    }
+
+    return value[0];
+};
+
+/** Convert `id` to a number; the API sends some IDs as strings (e.g. `"555"`) */
+export const withNumericId = <T extends { id: number | string }>(value: T): T & { id: number } => ({
+    ...value,
+    id: Number(value.id),
+});
+
+/**
+ * Some list endpoints (e.g. customer addresses) send `current_page` instead of `currentpage`.
+ * Rename it so every paginated response has the same shape.
+ */
+export const normalisePagination = (value: unknown): unknown => {
+    if (
+        typeof value !== 'object' ||
+        value === null ||
+        !('current_page' in value) ||
+        'currentpage' in value
+    ) {
+        return value;
+    }
+
+    const { current_page, ...rest } = value as Record<string, unknown>;
+    return { currentpage: current_page, ...rest };
+};

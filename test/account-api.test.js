@@ -48,6 +48,17 @@ function createPrivateAccount() {
     return account;
 }
 
+// Address request body, as documented for add / update
+const addressRequest = {
+    name: 'Home',
+    address1: '1 Example Street',
+    address2: '',
+    county: 'Dublin',
+    postcode: 'D18 X2R5',
+    country: 1,
+    phone: '01 4567890',
+};
+
 test('Account methods send expected API requests', async () => {
     const account = createPrivateAccount();
     const cases = [
@@ -60,7 +71,8 @@ test('Account methods send expected API requests', async () => {
                 }),
             method: 'post',
             path: '/private/account/customer/changepass',
-            response: { reset: true },
+            apiResponse: { sent: true },
+            expected: { sent: true },
             body: {
                 account_uuid: 'account-uuid',
                 new_password: 'new-password',
@@ -71,62 +83,66 @@ test('Account methods send expected API requests', async () => {
             call: () =>
                 account.updateCustomerAccount('101', {
                     email: 'person@example.test',
-                    firstName: 'Taylor',
-                    lastName: 'Example',
-                    mobile: '123456789',
+                    first_name: 'Taylor',
+                    second_name: 'Example',
                 }),
             method: 'put',
             path: '/private/account/update/101',
-            response: { updated: 'customer', id: 1 },
+            apiResponse: { data: [{ updated: 'account', id: '101' }] },
+            expected: { updated: 'account', id: 101 },
             body: {
                 email: 'person@example.test',
-                firstName: 'Taylor',
-                lastName: 'Example',
-                mobile: '123456789',
+                first_name: 'Taylor',
+                second_name: 'Example',
             },
         },
         {
             call: () => account.listCustomerAddresses('10', 2, 15, 'desc'),
             method: 'get',
             path: '/private/account/10/address/2/15/desc',
-            response: {
-                data: [accountAddress],
-                currentpage: 2,
-                limit: 15,
-                total: 1,
-            },
+            apiResponse: { data: [accountAddress], currentpage: 2, limit: 15, total: 1 },
+            expected: { data: [accountAddress], currentpage: 2, limit: 15, total: 1 },
         },
         {
             call: () => account.getCustomerAddress('10', '5'),
             method: 'get',
             path: 'private/account/10/address/get/5',
-            response: { data: [accountAddress] },
+            apiResponse: { data: [accountAddress] },
+            expected: accountAddress,
         },
         {
-            call: () => account.addCustomerAddress('10', accountAddress),
-            method: 'put',
+            call: () => account.addCustomerAddress('10', addressRequest),
+            method: 'post',
             path: '/private/account/10/address/add',
-            response: { added: 'address', id: 5, data: accountAddress },
-            body: { accountaddress: [accountAddress] },
+            apiResponse: [
+                { added: 'accountaddress', id: 4, data: { id: 4, uuid: 'address-uuid' } },
+            ],
+            expected: { added: 'accountaddress', id: 4, data: { id: 4, uuid: 'address-uuid' } },
+            body: { accountaddress: [addressRequest] },
         },
         {
-            call: () => account.updateCustomerAddress('10', '5', accountAddress),
+            call: () =>
+                account.updateCustomerAddress('10', '5', {
+                    ...addressRequest,
+                    update_active_order: true,
+                }),
             method: 'put',
             path: 'private/account/10/address/update/5',
-            response: { updated: 'address', id: 5 },
-            body: accountAddress,
+            apiResponse: { data: [{ updated: 'accountaddress', id: '5' }] },
+            expected: { updated: 'accountaddress', id: 5 },
+            body: { accountaddress: [{ ...addressRequest, update_active_order: true }] },
         },
     ];
 
-    for (const { call, method, path, body, response } of cases) {
-        await withFetchResponse({ data: response }, async (calls) => {
-            assert.deepEqual(await call(), response);
+    for (const { call, method, path, body, apiResponse, expected } of cases) {
+        await withFetchResponse(apiResponse, async (calls) => {
+            assert.deepEqual(await call(), expected, path);
             assert.equal(calls.length, 1);
             assert.equal(
                 calls[0].url,
                 `https://external.futureticketing.ie/v1/${path.replace(/^\//, '')}`,
             );
-            assert.equal(calls[0].options.method, method);
+            assert.equal(calls[0].options.method, method, path);
             assert.equal(
                 calls[0].options.body,
                 body === undefined ? undefined : JSON.stringify(body),
@@ -135,17 +151,40 @@ test('Account methods send expected API requests', async () => {
     }
 });
 
-test('Account address listing preserves paginated response metadata', async () => {
+test('Account address listing normalises current_page to currentpage', async () => {
     const account = createPrivateAccount();
-    const paginatedResponse = {
-        data: [accountAddress],
-        currentpage: 1,
-        limit: 20,
-        total: 1,
-    };
 
-    await withFetchResponse(paginatedResponse, async () => {
-        assert.deepEqual(await account.listCustomerAddresses('10'), paginatedResponse);
+    await withFetchResponse(
+        { current_page: 1, limit: 10, total: 1, data: [accountAddress] },
+        async () => {
+            assert.deepEqual(await account.listCustomerAddresses('10'), {
+                currentpage: 1,
+                limit: 10,
+                total: 1,
+                data: [accountAddress],
+            });
+        },
+    );
+});
+
+test('getCustomerAddress throws when the API returns no address', async () => {
+    const account = createPrivateAccount();
+
+    await withFetchResponse({ data: [] }, async () => {
+        await assert.rejects(account.getCustomerAddress('10', '5'), {
+            message: 'Future Ticketing API returned no result',
+        });
+    });
+});
+
+test('Account single-result methods also accept an unwrapped object', async () => {
+    const account = createPrivateAccount();
+
+    await withFetchResponse({ data: { updated: 'account', id: 101 } }, async () => {
+        assert.deepEqual(await account.updateCustomerAccount('101', { email: 'a@b.test' }), {
+            updated: 'account',
+            id: 101,
+        });
     });
 });
 
