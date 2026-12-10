@@ -301,3 +301,310 @@ test('AccountPublic methods do not modify the caller request object', async () =
         });
     }
 });
+
+// --- Customer account endpoints ---------------------------------------------------------------
+
+process.env.FUTURE_TICKETING_TIMEZONE = 'UTC';
+const BASE = 'https://external.futureticketing.ie/v1/';
+
+const apiCustomer = {
+    id: '1',
+    uuid: 'customer-uuid',
+    email: 'joe@example.test',
+    password: '$2y$10$hash',
+    title: 'Mr',
+    first_name: 'Joe',
+    second_name: 'Bloggs',
+    more_info: 1,
+    added: '2020-01-01 15:00:00',
+    archived: 0,
+};
+
+const accountPage = { data: [apiCustomer], currentpage: 1, limit: '20', total: '1' };
+
+const sent = (call) => ({
+    url: call.url,
+    method: call.options.method,
+    body: call.options.body === undefined ? undefined : JSON.parse(call.options.body),
+});
+
+test('listCustomerAccounts and searchCustomerAccounts page through accounts without passwords', async () => {
+    const account = createPrivateAccount();
+
+    await withFetchResponse(accountPage, async (calls) => {
+        const listed = await account.listCustomerAccounts();
+        const searched = await account.searchCustomerAccounts(
+            { email: 'joe@example.test', start_date: new Date(Date.UTC(2026, 0, 2, 10)) },
+            2,
+            50,
+            'email',
+        );
+
+        assert.deepEqual(sent(calls[0]), {
+            url: `${BASE}private/account/1/20/id`,
+            method: 'GET',
+            body: undefined,
+        });
+        assert.deepEqual(sent(calls[1]), {
+            url: `${BASE}private/account/2/50/email`,
+            method: 'POST',
+            body: { email: 'joe@example.test', start_date: '2026-01-02' },
+        });
+
+        for (const result of [listed, searched]) {
+            assert.equal(result.total, 1);
+            assert.equal(result.data[0].id, 1);
+            assert.equal('password' in result.data[0], false);
+            assert.ok(result.data[0].added instanceof Date);
+            assert.equal(result.data[0].more_info, true);
+        }
+    });
+});
+
+test('getCustomerAccount returns one account without its password', async () => {
+    await withFetchResponse({ data: [apiCustomer] }, async (calls) => {
+        const customer = await createPrivateAccount().getCustomerAccount(1);
+        assert.deepEqual(sent(calls[0]), {
+            url: `${BASE}private/account/get/1`,
+            method: 'GET',
+            body: undefined,
+        });
+        assert.equal(customer.email, 'joe@example.test');
+        assert.equal('password' in customer, false);
+    });
+
+    await withFetchResponse({ data: [] }, async () => {
+        await assert.rejects(createPrivateAccount().getCustomerAccount(1), {
+            message: 'Future Ticketing API returned no result',
+        });
+    });
+});
+
+test('addCustomerAccount wraps the account and returns the added account', async () => {
+    await withFetchResponse(
+        [
+            {
+                added: 'account',
+                email: 'jimmy@example.test',
+                id: 9,
+                data: {
+                    id: 9,
+                    uuid: 'new-uuid',
+                    added: '2026-07-10 16:15:29',
+                    address: [],
+                    company: 'added',
+                    category: [],
+                },
+            },
+        ],
+        async (calls) => {
+            const result = await createPrivateAccount().addCustomerAccount({
+                email: 'jimmy@example.test',
+                title: 'Mr',
+                first_name: 'Jimmy',
+                second_name: 'Magee',
+                dob: new Date(Date.UTC(1985, 2, 14)),
+            });
+
+            assert.deepEqual(sent(calls[0]), {
+                url: `${BASE}private/account/add`,
+                method: 'POST',
+                body: {
+                    account: [
+                        {
+                            email: 'jimmy@example.test',
+                            title: 'Mr',
+                            first_name: 'Jimmy',
+                            second_name: 'Magee',
+                            dob: '1985-03-14',
+                        },
+                    ],
+                },
+            });
+            assert.equal(result.id, 9);
+            assert.equal(result.data.uuid, 'new-uuid');
+            assert.ok(result.data.added instanceof Date);
+        },
+    );
+});
+
+test('updateCustomerCategories sends the categories and overwrite flag', async () => {
+    await withFetchResponse([{ updated: 'accountcategory', id: '3' }], async (calls) => {
+        const result = await createPrivateAccount().updateCustomerCategories(
+            '10',
+            [{ category_id: 3, added: new Date(Date.UTC(2022, 4, 13, 12, 16)) }],
+            true,
+        );
+
+        assert.deepEqual(sent(calls[0]), {
+            url: `${BASE}private/account/10/category/update`,
+            method: 'POST',
+            body: {
+                accountcategory: [{ category_id: 3, added: '2022-05-13 12:16' }],
+                overwrite: true,
+            },
+        });
+        assert.deepEqual(result, [{ updated: 'accountcategory', id: 3 }]);
+    });
+});
+
+test('listActiveTickets keeps transfer next to data and converts the tickets', async () => {
+    await withFetchResponse(
+        {
+            transfer: true,
+            data: {
+                active: [
+                    {
+                        order_id: '501',
+                        ticket_id: '9001',
+                        barcode: '0012345678905',
+                        allow_ios: false,
+                    },
+                ],
+            },
+        },
+        async (calls) => {
+            const result = await createPrivateAccount().listActiveTickets({
+                account_uuid: 'customer-uuid',
+                expand: ['pending_transfer'],
+            });
+
+            assert.deepEqual(sent(calls[0]), {
+                url: `${BASE}private/account/activeticket`,
+                method: 'POST',
+                body: { account_uuid: 'customer-uuid', expand: ['pending_transfer'] },
+            });
+            assert.equal(result.transfer, true);
+            assert.equal(result.data.active[0].order_id, 501);
+            assert.equal(result.data.active[0].barcode, '0012345678905');
+        },
+    );
+});
+
+test('checkTicketTransfer keeps transfer next to data', async () => {
+    await withFetchResponse(
+        {
+            transfer: true,
+            data: {
+                transfer_uuid: 't-uuid',
+                transfer_started: '2026-05-25 09:28:00',
+                scans_available: '0',
+            },
+        },
+        async (calls) => {
+            const result = await createPrivateAccount().checkTicketTransfer({
+                account_uuid: 'customer-uuid',
+                ticket_id: 9001,
+            });
+
+            assert.deepEqual(sent(calls[0]), {
+                url: `${BASE}private/transfer/checkticket`,
+                method: 'POST',
+                body: { account_uuid: 'customer-uuid', ticket_id: 9001 },
+            });
+            assert.equal(result.transfer, true);
+            assert.equal(result.data.transfer_uuid, 't-uuid');
+            assert.equal(result.data.scans_available, 0);
+        },
+    );
+});
+
+test('listRewards pages through FT Rewards transactions', async () => {
+    await withFetchResponse(
+        {
+            data: [
+                {
+                    id: '1',
+                    points: '2.00',
+                    value: '0.50',
+                    added_datetime: '2026-01-08 14:44',
+                    expiry_date: 'None',
+                },
+            ],
+            currentpage: 1,
+            limit: 10,
+            page_count: 1,
+            total: '1',
+            query: { updated_since: '2026-01-01' },
+            balance: '2.00',
+        },
+        async (calls) => {
+            const result = await createPrivateAccount().listRewards(
+                123,
+                { updated_since: new Date(Date.UTC(2026, 0, 1)), expand: ['balance'] },
+                1,
+                10,
+                'desc',
+            );
+
+            assert.deepEqual(sent(calls[0]), {
+                url: `${BASE}private/account/123/rewards/1/10/desc`,
+                method: 'POST',
+                body: { updated_since: '2026-01-01', expand: ['balance'] },
+            });
+            assert.equal(result.total, 1);
+            assert.equal(result.balance, 2);
+            assert.equal(result.data[0].value.format(), '£0.50');
+            assert.equal('query' in result, false);
+        },
+    );
+});
+
+test('checkAccountStatus and anonymiseCustomer return the result without the query echo', async () => {
+    const account = createPrivateAccount();
+
+    await withFetchResponse(
+        {
+            status: 'banned',
+            expiry: '2027-01-01',
+            note: 'Abuse',
+            query: { email: 'joe@example.test' },
+        },
+        async (calls) => {
+            assert.deepEqual(await account.checkAccountStatus({ email: 'joe@example.test' }), {
+                status: 'banned',
+                expiry: '2027-01-01',
+                note: 'Abuse',
+            });
+            assert.deepEqual(sent(calls[0]), {
+                url: `${BASE}private/account/accountstatus`,
+                method: 'POST',
+                body: { email: 'joe@example.test' },
+            });
+        },
+    );
+
+    await withFetchResponse(
+        {
+            order_anonymised: '2',
+            account_address_anonymised: 1,
+            account_anonymised: 'Anonymised',
+            query: { account_id: 36 },
+        },
+        async (calls) => {
+            assert.deepEqual(await account.anonymiseCustomer({ account_id: 36 }), {
+                order_anonymised: 2,
+                account_address_anonymised: 1,
+                account_anonymised: 'Anonymised',
+            });
+            assert.deepEqual(sent(calls[0]), {
+                url: `${BASE}private/account/anonymise`,
+                method: 'POST',
+                body: { account_id: 36 },
+            });
+        },
+    );
+});
+
+test('the customer account methods reject invalid path values before calling the API', async () => {
+    const account = createPrivateAccount();
+
+    await withFetchResponse({}, async (calls) => {
+        await assert.rejects(account.listCustomerAccounts(0.5), /Invalid page/);
+        await assert.rejects(account.searchCustomerAccounts({}, 1, 20, '..'), /Invalid order/);
+        await assert.rejects(account.getCustomerAccount('../1'), /Invalid accountId/);
+        await assert.rejects(account.updateCustomerCategories('x', []), /Invalid customerId/);
+        await assert.rejects(account.listRewards('1?x'), /Invalid accountId/);
+        assert.equal(calls.length, 0);
+    });
+});
