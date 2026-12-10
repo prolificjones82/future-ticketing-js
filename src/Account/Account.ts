@@ -77,7 +77,7 @@ export class Account extends PrivateClient {
         await this.generateAuthHeaders();
 
         return await this.makeRequest<AddCustomerAddressResponse>(
-            'put',
+            'post',
             `/private/account/${account}/address/add`,
             { accountaddress: [data] } as AccountAddressRequest,
         );
@@ -94,7 +94,7 @@ export class Account extends PrivateClient {
         return await this.makeRequest<UpdatedResponse>(
             'put',
             `private/account/${account}/address/update/${address}`,
-            data,
+            { accountaddress: [data] } as AccountAddressRequest
         );
     };
 }

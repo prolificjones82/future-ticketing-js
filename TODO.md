@@ -16,14 +16,14 @@ check each fix against the live API before relying on it.
 
 ### Account
 
-- [ ] `addCustomerAddress` sends `PUT`, but the docs say `POST`. The `{ accountaddress: [address] }`
+- [x] `addCustomerAddress` sends `PUT`, but the docs say `POST`. The `{ accountaddress: [address] }`
       wrapping is correct.
 - [ ] Address requests use `CustomerAddress`, which is the response shape. The API expects
       `name`, `address1` (required), `address2`–`address6`, `county`, `postcode`, `country`
       (required, a country **ID**) and `phone`. Updates also accept `update_active_order` and
       `archived`. As it stands, `country` is sent as the country name. Add an `AddressRequest`
       type for both methods.
-- [ ] `updateCustomerAddress`: the docs say the body goes "within an `accountaddress` array", but
+- [x] `updateCustomerAddress`: the docs say the body goes "within an `accountaddress` array", but
       their sample sends it flat, as the SDK does. Check which one the live API accepts.
 - [ ] `getCustomerAddress` returns `{ data: [address] }`, which `PrivateClient.makeRequest`
       unwraps to `CustomerAddress[]`. `GetCustomerAddressResponse` is typed
