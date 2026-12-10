@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `TokenStore` interface and `MemoryTokenStore` for caching API access tokens. Pass a custom
   `tokenStore` (e.g. backed by Workers KV) to share one token across server instances.
 - `PrivateClient.clearTokenCache()` to clear the default in-memory token cache.
+- `currency` and `locale` config options / `FUTURE_TICKETING_CURRENCY` and
+  `FUTURE_TICKETING_LOCALE` environment variables (default `GBP` and `en-GB`), used to format
+  `Money` values. `Money` takes them as an optional second argument
+  (`new Money(amount, { currency, locale })`) and exposes `.currency` and `.locale`. An invalid
+  currency or locale throws a `RangeError` before any request is sent.
 - `timeZone` config option / `FUTURE_TICKETING_TIMEZONE` environment variable: the IANA time
   zone set in the Future Ticketing dashboard, which the API's date-times are in. It has no
   default and is required by `Events`, whose methods throw before sending a request if it's

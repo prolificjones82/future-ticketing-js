@@ -228,3 +228,57 @@ test('Events methods reject unsafe path values without calling the API', async (
         assert.equal(api.requests.length, 0);
     });
 });
+
+const singleEvent = (discount) => ({
+    event: [{ id: 1, name: 'Example Event', datetime: null, discount }],
+    event_product: [],
+    stile: [],
+});
+
+test('Events format money in the configured currency and locale', async () => {
+    const events = new Events({ currency: 'EUR', locale: 'en-IE' });
+    events.generateAuthHeaders = async () => {};
+
+    await withMockApi(
+        { 'GET /v1/private/event/get/1': { data: singleEvent('1.50') } },
+        async () => {
+            const [event] = (await events.getEvent('1')).event;
+            assert.equal(event.discount.format(), '€1.50');
+            assert.equal(event.discount.locale, 'en-IE');
+        },
+    );
+});
+
+test('Events read the currency and locale from environment variables', async () => {
+    process.env.FUTURE_TICKETING_CURRENCY = 'EUR';
+    process.env.FUTURE_TICKETING_LOCALE = 'de-DE';
+
+    try {
+        const events = new Events();
+        events.generateAuthHeaders = async () => {};
+
+        await withMockApi(
+            { 'GET /v1/private/event/get/1': { data: singleEvent('1.50') } },
+            async () => {
+                const [event] = (await events.getEvent('1')).event;
+                assert.equal(event.discount.format(), '1,50\u00a0€');
+            },
+        );
+    } finally {
+        delete process.env.FUTURE_TICKETING_CURRENCY;
+        delete process.env.FUTURE_TICKETING_LOCALE;
+    }
+});
+
+test('Events reject an invalid currency or locale before calling the API', async () => {
+    for (const config of [{ currency: 'EURO' }, { locale: 'not a locale' }]) {
+        const events = new Events(config);
+        events.generateAuthHeaders = async () => {};
+
+        await withMockApi({}, async (api) => {
+            await assert.rejects(events.getEvent('1'), RangeError);
+            await assert.rejects(events.listEvents(), RangeError);
+            assert.equal(api.requests.length, 0);
+        });
+    }
+});

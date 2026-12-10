@@ -98,6 +98,7 @@ test('toEventResponse converts event date-time strings to Dates', () => {
             product: [],
         },
         'Europe/Dublin',
+        { currency: 'GBP', locale: 'en-GB' },
     );
 
     assert.ok(result.datetime instanceof Date);

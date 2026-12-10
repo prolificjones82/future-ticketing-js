@@ -1,7 +1,7 @@
 import { PaginatedResponse } from './Response/PaginatedResponse.js';
 import { EventBase, EventResponse, SingleEventResponse } from './Response/Types/Events.js';
 import { ApiEventBase, ApiEventResponse, ApiSingleEventResponse } from './Types/Events.js';
-import { Money } from './Types/Money.js';
+import { Money, MoneyFormat } from './Types/Money.js';
 import { EventSearchParams } from './Request/Events.js';
 import { FT_DATE_FORMAT, FT_DATETIME_FORMAT } from './Constants.js';
 
@@ -151,29 +151,37 @@ export const toEventSearchBody = (params: EventSearchParams, timeZone: string) =
     };
 };
 
-export const toEventBase = (event: ApiEventBase, timeZone: string): EventBase => ({
+export const toEventBase = (
+    event: ApiEventBase,
+    timeZone: string,
+    money: MoneyFormat,
+): EventBase => ({
     ...event,
     datetime: parseApiDateTime(event.datetime, timeZone),
     open_sales_datetime: parseApiDateTime(event.open_sales_datetime, timeZone),
     close_sales_datetime: parseApiDateTime(event.close_sales_datetime, timeZone),
     close_postage_datetime: parseApiDateTime(event.close_postage_datetime, timeZone),
-    discount: new Money(event.discount),
+    discount: new Money(event.discount, money),
 });
 
-export const toEventResponse = (event: ApiEventResponse, timeZone: string): EventResponse => {
+export const toEventResponse = (
+    event: ApiEventResponse,
+    timeZone: string,
+    money: MoneyFormat,
+): EventResponse => {
     return {
         ...event,
-        ...toEventBase(event, timeZone),
+        ...toEventBase(event, timeZone, money),
         prebook_start_datetime: parseApiDateTime(event.prebook_start_datetime, timeZone),
         prebook_end_datetime: parseApiDateTime(event.prebook_end_datetime, timeZone),
         prebook_expiry_datetime: parseApiDateTime(event.prebook_expiry_datetime, timeZone),
-        prebook_fee: new Money(event.prebook_fee),
+        prebook_fee: new Money(event.prebook_fee, money),
         product: event.product.map((product) => ({
             ...product,
-            price: new Money(product.price),
-            cost: new Money(product.cost),
-            vat: new Money(product.vat),
-            discount: new Money(product.discount),
+            price: new Money(product.price, money),
+            cost: new Money(product.cost, money),
+            vat: new Money(product.vat, money),
+            discount: new Money(product.discount, money),
         })),
     };
 };
@@ -181,9 +189,10 @@ export const toEventResponse = (event: ApiEventResponse, timeZone: string): Even
 export const toSingleEventResponse = (
     response: ApiSingleEventResponse,
     timeZone: string,
+    money: MoneyFormat,
 ): SingleEventResponse => ({
     ...response,
-    event: response.event.map((event) => toEventBase(event, timeZone)),
+    event: response.event.map((event) => toEventBase(event, timeZone, money)),
     stile: response.stile.map((stile) => ({
         ...stile,
         group_date: parseApiDateTime(stile.group_date, timeZone),

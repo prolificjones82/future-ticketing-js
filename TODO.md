@@ -45,8 +45,8 @@
       (e.g. staging and live) no longer shares a token.
 - [x] Tokens are refreshed 120 seconds before they expire, so one can't expire partway through a
       request.
-- [ ] `Money` stores amounts as floating-point numbers and always formats them as GBP. Check
-      whether accounts can use other currencies (e.g. EUR).
+- [x] `Money` formats in a configurable currency and locale (`currency` / `locale` options,
+      default GBP / en-GB). Amounts stay floating-point, since `Money` does no arithmetic.
 
 ## API surface
 

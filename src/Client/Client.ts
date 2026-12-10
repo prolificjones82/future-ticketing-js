@@ -2,6 +2,7 @@ import { FutureTicketingRequest } from '../Request/FutureTicketingRequest.js';
 import { ClientConfig } from './ClientConfig.js';
 import { ConnectionInterface } from './Interface/ConnectionInterface.js';
 import { assertTimeZone } from '../Functions.js';
+import { MoneyFormat, resolveMoneyFormat } from '../Types/Money.js';
 
 type ConfigKey = Exclude<keyof ClientConfig, 'headers' | 'tokenStore'>;
 
@@ -12,6 +13,8 @@ const ENV_NAMES: Record<ConfigKey, string> = {
     privateKey: 'FUTURE_TICKETING_PRIVATE_KEY',
     clientUUID: 'FUTURE_TICKETING_CLIENT_UUID',
     timeZone: 'FUTURE_TICKETING_TIMEZONE',
+    currency: 'FUTURE_TICKETING_CURRENCY',
+    locale: 'FUTURE_TICKETING_LOCALE',
 };
 
 export abstract class Client implements ConnectionInterface {
@@ -43,20 +46,30 @@ export abstract class Client implements ConnectionInterface {
      * @throws Error
      */
     protected requireConfig(key: ConfigKey): string {
-        const envName = ENV_NAMES[key];
+        const value = this.optionalConfig(key);
+
+        if (!value) {
+            throw new Error(`Missing "${key}" config or ${ENV_NAMES[key]} environment variable.`);
+        }
+
+        return value;
+    }
+
+    /**
+     * Read a config value, falling back to its environment variable
+     * @param key ConfigKey
+     * @returns string | undefined, when neither is set (or either is empty)
+     */
+    protected optionalConfig(key: ConfigKey): string | undefined {
         const value =
             this.config[key] ??
             (
                 globalThis as typeof globalThis & {
                     process?: { env?: Record<string, string | undefined> };
                 }
-            ).process?.env?.[envName];
+            ).process?.env?.[ENV_NAMES[key]];
 
-        if (!value) {
-            throw new Error(`Missing "${key}" config or ${envName} environment variable.`);
-        }
-
-        return value;
+        return value || undefined;
     }
 
     /**
@@ -84,6 +97,18 @@ export abstract class Client implements ConnectionInterface {
         const timeZone = this.requireConfig('timeZone');
         assertTimeZone(timeZone);
         return timeZone;
+    }
+
+    /**
+     * Get the currency (default GBP) and locale (default en-GB) used to format money values
+     * @returns Required<MoneyFormat>
+     * @throws RangeError when the currency code or locale isn't valid
+     */
+    getMoneyFormat(): Required<MoneyFormat> {
+        return resolveMoneyFormat({
+            currency: this.optionalConfig('currency'),
+            locale: this.optionalConfig('locale'),
+        });
     }
 
     /**

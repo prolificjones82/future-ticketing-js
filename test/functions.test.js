@@ -10,6 +10,8 @@ import {
 } from '../dist/Functions.js';
 import { Money } from '../dist/Types/Money.js';
 
+const GBP = { currency: 'GBP', locale: 'en-GB' };
+
 test('formatDate formats supported PHP-style date tokens', () => {
     const date = new Date(Date.UTC(2026, 9, 3, 9, 5));
 
@@ -64,7 +66,7 @@ test('toEventResponse converts event and product money fields', () => {
         ],
     };
 
-    const result = toEventResponse(response, 'Europe/Dublin');
+    const result = toEventResponse(response, 'Europe/Dublin', GBP);
 
     assert.equal(result.name, 'Example event');
     assert.ok(result.discount instanceof Money);
@@ -83,6 +85,23 @@ test('toEventResponse converts event and product money fields', () => {
         assert.ok(product[field] instanceof Money);
         assert.equal(product[field].format(), expected);
     }
+});
+
+test('toEventResponse uses the given currency and locale for money fields', () => {
+    const result = toEventResponse(
+        {
+            discount: '1.50',
+            prebook_fee: 2,
+            product: [{ price: '20.00', cost: 0, vat: 0, discount: 0 }],
+        },
+        'Europe/Dublin',
+        { currency: 'EUR', locale: 'en-IE' },
+    );
+
+    assert.equal(result.discount.format(), '€1.50');
+    assert.equal(result.prebook_fee.currency, 'EUR');
+    assert.equal(result.product[0].price.format(), '€20.00');
+    assert.equal(result.product[0].price.locale, 'en-IE');
 });
 
 test('isPaginatedResponse accepts correctly shaped paginated responses', () => {

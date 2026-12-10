@@ -20,6 +20,7 @@ export class Events extends PrivateClient {
         order: OrderEvent = 'start_date',
     ): Promise<PaginatedResponse<EventResponse>> => {
         const timeZone = this.getTimeZone();
+        const money = this.getMoneyFormat();
         const path = [
             'private/event',
             numericPathSegment(page, 'page'),
@@ -35,12 +36,13 @@ export class Events extends PrivateClient {
 
         return {
             ...response,
-            data: response.data.map((event) => toEventResponse(event, timeZone)),
+            data: response.data.map((event) => toEventResponse(event, timeZone, money)),
         };
     };
 
     getEvent = async (eventId: string): Promise<SingleEventResponse> => {
         const timeZone = this.getTimeZone();
+        const money = this.getMoneyFormat();
         const id = numericPathSegment(eventId, 'eventId');
         await this.generateAuthHeaders();
         const response = await this.makeRequest<ApiSingleEventResponse>(
@@ -48,6 +50,6 @@ export class Events extends PrivateClient {
             `/private/event/get/${id}`,
         );
 
-        return toSingleEventResponse(response, timeZone);
+        return toSingleEventResponse(response, timeZone, money);
     };
 }

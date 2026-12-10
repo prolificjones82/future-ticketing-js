@@ -23,6 +23,16 @@ export type ClientConfig = {
      * strings into Dates and to format Dates sent in searches.
      */
     timeZone?: string;
+    /**
+     * FUTURE_TICKETING_CURRENCY. ISO 4217 currency code for money values (e.g. "EUR").
+     * Defaults to GBP.
+     */
+    currency?: string;
+    /**
+     * FUTURE_TICKETING_LOCALE. BCP 47 locale used to format money values (e.g. "en-IE").
+     * Defaults to en-GB.
+     */
+    locale?: string;
     /** Where access tokens are cached. Defaults to a process-wide in-memory store. */
     tokenStore?: TokenStore;
 };

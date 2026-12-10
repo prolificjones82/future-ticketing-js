@@ -15,3 +15,26 @@ test('Money rejects values that are not finite numbers', () => {
         });
     }
 });
+
+test('Money defaults to GBP in the en-GB locale', () => {
+    const money = new Money(1);
+    assert.equal(money.currency, 'GBP');
+    assert.equal(money.locale, 'en-GB');
+});
+
+test('Money formats amounts in the given currency and locale', () => {
+    assert.equal(new Money(1234.5, { currency: 'EUR' }).format(), '€1,234.50');
+    assert.equal(
+        new Money(1234.5, { currency: 'EUR', locale: 'de-DE' }).format(),
+        '1.234,50\u00a0€',
+    );
+});
+
+test('Money normalises the currency code to upper case', () => {
+    assert.equal(new Money(1, { currency: 'eur' }).currency, 'EUR');
+});
+
+test('Money rejects an invalid currency or locale', () => {
+    assert.throws(() => new Money(1, { currency: 'EURO' }), RangeError);
+    assert.throws(() => new Money(1, { locale: 'not a locale' }), RangeError);
+});

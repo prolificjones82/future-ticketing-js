@@ -32,6 +32,8 @@ value passed to the constructor takes precedence over its environment variable.
 | `headers`    | —                              | Optional extra headers for every request                    |
 | `tokenStore` | —                              | Optional; see [Token caching](#token-caching)               |
 | `timeZone`   | `FUTURE_TICKETING_TIMEZONE`    | `Events`; see [Dates and time zones](#dates-and-time-zones) |
+| `currency`   | `FUTURE_TICKETING_CURRENCY`    | Optional; see [Money](#money) (default `GBP`)               |
+| `locale`     | `FUTURE_TICKETING_LOCALE`      | Optional; see [Money](#money) (default `en-GB`)             |
 
 Environment variables are read from `process.env`. On runtimes where that isn't populated
 (such as Cloudflare Workers without `nodejs_compat`), pass the values to the constructor.
@@ -288,8 +290,22 @@ the API's date formats for you, in the API's time zone (see below).
 - List methods return `{ data, currentpage, limit, total }`.
 - Other private methods return the API's `data` object directly.
 - Monetary fields on events and products (`discount`, `prebook_fee`, `price`, `cost`, `vat`)
-  are `Money` instances: use `.amount` for the number or `.format()` for a GBP string such as
-  `£1.50`.
+  are `Money` instances: use `.amount` for the number or `.format()` for a currency string such
+  as `£1.50`. See [Money](#money).
+
+### Money
+
+Amounts are formatted as GBP in the `en-GB` locale unless you set `currency` (an ISO 4217 code
+such as `EUR`) and/or `locale` (a BCP 47 tag such as `en-IE` or `de-DE`):
+
+```ts
+const events = new Events({ currency: 'EUR', locale: 'en-IE' });
+// event.discount.format() → '€1.50'
+```
+
+An invalid currency or locale throws a `RangeError` before the request is sent. `Money` values
+expose `.amount`, `.currency` and `.locale`, and you can create your own with
+`new Money(12.5, { currency: 'EUR' })`.
 
 ### Dates and time zones
 
