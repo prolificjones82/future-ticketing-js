@@ -56,7 +56,7 @@ for (const event of data) {
     console.log(event.name, event.prebook_fee.format()); // e.g. "Example Event £2.00"
 }
 
-const single = await events.getEvent('event-id');
+const single = await events.getEvent('123');
 ```
 
 Or configure explicitly:
@@ -71,7 +71,7 @@ const account = new Account({
     privateKey: process.env.FT_PRIVATE_KEY,
 });
 
-const addresses = await account.listCustomerAddresses('account-uuid');
+const addresses = await account.listCustomerAddresses('75736');
 ```
 
 Clients are cheap to create. Creating one per request is fine, because the API access token is
@@ -235,12 +235,15 @@ export const actions = {
 ## Token caching
 
 `Account` and `Events` call private endpoints, which need an API access token. The SDK requests
-one using your API key and private key, then caches it until it expires.
+one using your API key and private key, then caches it. A cached token is replaced once it has
+120 seconds or less left, so it can't expire partway through a request.
 
 - **Default:** an in-memory cache shared by every client in the same process (Node.js) or
-  isolate (Cloudflare Workers), kept separately for each API key.
-- **Custom:** pass any object implementing `TokenStore` as `tokenStore`. It receives a key and a
-  plain `{ token, expiresAt }` object (`expiresAt` is a Unix timestamp in milliseconds).
+  isolate (Cloudflare Workers), kept separately for each base URL and API key. The same key
+  used against staging and live gets two tokens.
+- **Custom:** pass any object implementing `TokenStore` as `tokenStore`. It receives a key
+  (`ftToken:<baseUrl>:<apiKey>`) and a plain `{ token, expiresAt }` object (`expiresAt` is a
+  Unix timestamp in milliseconds).
 
 ```ts
 interface TokenStore {
@@ -251,11 +254,17 @@ interface TokenStore {
 
 `PrivateClient.clearTokenCache()` empties the default in-memory cache, for example in tests.
 
+The Future Ticketing API only accepts the API key and private key in the token request's URL
+(`/oauth/token/{apiKey}/{privateKey}`). The SDK URL-encodes them and removes them from the
+message of any error the token request throws, but don't log outgoing request URLs in your app
+(for example in a `fetch` wrapper or a logging proxy).
+
 ## API
 
 ### `AccountPublic` (no access token needed)
 
-`client_uuid` is filled in from the `clientUUID` config if you don't include it.
+`client_uuid` is filled in from the `clientUUID` config if you don't include it. The SDK sends a
+copy of your request, so the object you pass in isn't changed.
 
 | Method                    | Endpoint                                 |
 | ------------------------- | ---------------------------------------- |
@@ -284,6 +293,13 @@ interface TokenStore {
 
 `Date` values in the `listEvents` search (e.g. `start_date`, `updated_since`) are converted to
 the API's date formats for you, in the API's time zone (see below).
+
+### IDs and other URL values
+
+IDs (`customerId`, `accountId`, `addressId`, `eventId`), `page` and `limit` must be
+non-negative integers, as a number or a numeric string such as `'123'`. Other values in the URL
+(`order`) are URL-encoded and can't be empty, `.` or `..`. Anything else throws before a request
+is sent, so input taken from a URL or form can't change which endpoint is called.
 
 ### Responses
 
@@ -341,12 +357,25 @@ Every method throws an `Error` when:
   code);
 - the response body isn't JSON;
 - the response body contains `ok: false`;
-- a required setting is missing from both the config and the environment.
+- a required setting is missing from both the config and the environment;
+- an ID, page number, limit or other URL value is invalid (see
+  [IDs and other URL values](#ids-and-other-url-values)).
+
+`Events` methods throw a `RangeError` before sending a request when the time zone, currency or
+locale isn't valid.
+
+### Known issues
+
+Some endpoints don't yet match the
+[Future Ticketing API documentation](https://external.futureticketing.ie/v1/), and the SDK hasn't
+been tested against the live API. See [TODO.md](TODO.md) for the details.
 
 ## Development
 
 ```sh
 npm install
+npm run build          # compile src/ to dist/
+npm start              # compile in watch mode
 npm test               # build, then run the tests with Node's built-in test runner
 npm run check          # type check
 npm run lint:package   # check the package's exports and types with publint and attw
