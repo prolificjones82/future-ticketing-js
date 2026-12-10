@@ -43,6 +43,20 @@ export const resolveMoneyFormat = ({
     return resolved;
 };
 
+/** Currency codes the API sends that aren't ISO 4217 */
+const API_CURRENCY_ALIASES: Record<string, string> = { STG: 'GBP' };
+
+/**
+ * The ISO currency code for a value the API sends (e.g. an order's `currency`): upper-cased, with
+ * aliases such as `STG` mapped to `GBP`, or `fallback` when it's missing or empty
+ */
+export const currencyFromApi = (code: unknown, fallback: string): string => {
+    if (typeof code !== 'string' || code.trim() === '') return fallback;
+
+    const upper = code.trim().toUpperCase();
+    return API_CURRENCY_ALIASES[upper] ?? upper;
+};
+
 export class Money {
     readonly amount: number;
     readonly currency: string;

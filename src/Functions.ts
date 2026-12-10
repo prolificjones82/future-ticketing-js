@@ -8,7 +8,24 @@ import {
 } from './Response/Types/Events.js';
 import { Stile } from './Types/Stile.js';
 import { ApiEventBase, ApiEventResponse, ApiSingleEventResponse } from './Types/Events.js';
-import { Money, MoneyFormat } from './Types/Money.js';
+import { currencyFromApi, Money, MoneyFormat } from './Types/Money.js';
+import {
+    AddOrderResponse,
+    HandlingFeeResponse,
+    OrderResponse,
+    OrderSummary,
+    PaymentStatusResponse,
+    PreviousOrder,
+} from './Response/Types/Orders.js';
+import {
+    ApiAddOrderResponse,
+    ApiHandlingFeeResponse,
+    ApiOrderResponse,
+    ApiOrderSummary,
+    ApiPaymentStatusResponse,
+    ApiPreviousOrder,
+} from './Types/Orders.js';
+import { AddOrderRequest, OrderSearchParams, UpdateOrderRequest } from './Request/Orders.js';
 import { EventSearchParams } from './Request/Events.js';
 import { FT_DATE_FORMAT, FT_DATETIME_FORMAT } from './Constants.js';
 
@@ -356,4 +373,182 @@ export const normalisePagination = (value: unknown): unknown => {
     }
 
     return 'currentpage' in result ? withApiTypes(result, PAGING_NUMBERS) : result;
+};
+
+// --- Orders -----------------------------------------------------------------------------------
+
+const ORDER_NUMBERS = ['id'] as const;
+const ORDER_FLAGS = ['terms_accepted', 'more_info', 'more_info2'] as const;
+const ORDER_DETAIL_NUMBERS = [
+    'id',
+    'parent_id',
+    'product_type',
+    'event_id',
+    'product_id',
+    'quantity',
+    'redeemed',
+    'suggested',
+] as const;
+const ORDER_DETAIL_FLAGS = ['send_eticket'] as const;
+const ORDER_BARCODE_NUMBERS = ['id', 'scans_available'] as const;
+const ORDER_BARCODE_FLAGS = ['allow_entry', 'ticket_valid', 'ticket_cancelled'] as const;
+const ORDER_EXTRA_FIELD_NUMBERS = ['order_detail_id', 'extra_field_id'] as const;
+const PREVIOUS_ORDER_NUMBERS = [
+    'id',
+    'previous_id',
+    'user_id',
+    'status_id',
+    'country_id',
+    'payment_method_id',
+    'delivery_id',
+    'site_id',
+] as const;
+const PREVIOUS_ORDER_FLAGS = [
+    'accept_terms',
+    'accept_moreinfo',
+    'accept_moreinfo2',
+    'show_price',
+] as const;
+const ADDED_DETAIL_NUMBERS = [
+    'order_detail_id',
+    'event_id',
+    'product_id',
+    'ticket_quantity',
+    'ticket_type',
+    'scan_amount',
+] as const;
+const ADDED_DETAIL_FLAGS = ['bundle'] as const;
+const ORDER_TICKET_NUMBERS = ['ticket_id', 'scans_available', 'event_id', 'product_id'] as const;
+const ORDER_TICKET_FLAGS = ['send_eticket'] as const;
+const ORDER_SUMMARY_NUMBERS = ['id', 'ticket_count'] as const;
+const ORDER_SUMMARY_DETAIL_NUMBERS = ['id', 'quantity'] as const;
+
+/** Convert a raw order ticket; `product_price` (only sent by some endpoints) becomes Money */
+const toOrderTicket = (ticket: object, money: MoneyFormat) => {
+    const result = withApiTypes(ticket, ORDER_TICKET_NUMBERS, ORDER_TICKET_FLAGS);
+    if (result.product_price !== undefined) {
+        result.product_price = new Money(result.product_price as string | number, money);
+    }
+    return result;
+};
+
+/** An order from the search endpoints */
+export const toOrderResponse = (
+    order: ApiOrderResponse,
+    timeZone: string,
+    money: MoneyFormat,
+): OrderResponse =>
+    ({
+        ...withApiTypes(order, ORDER_NUMBERS, ORDER_FLAGS),
+        order_date: parseApiDateTime(order.order_date, timeZone),
+        order_amount: new Money(order.order_amount, money),
+        detail: (order.detail ?? []).map((detail) => ({
+            ...withApiTypes(detail, ORDER_DETAIL_NUMBERS, ORDER_DETAIL_FLAGS),
+            event_date: parseApiDateTime(detail.event_date, timeZone),
+            product_price: new Money(detail.product_price, money),
+            product_vat: new Money(detail.product_vat, money),
+            barcode: detail.barcode?.map((barcode) => ({
+                ...withApiTypes(barcode, ORDER_BARCODE_NUMBERS, ORDER_BARCODE_FLAGS),
+                scan_datetime: parseApiDateTime(barcode.scan_datetime, timeZone),
+            })),
+        })),
+        extra_field: order.extra_field?.map((field) =>
+            withApiTypes(field, ORDER_EXTRA_FIELD_NUMBERS),
+        ),
+    }) as unknown as OrderResponse;
+
+/** A previous order (renewals). Its money uses the order's own currency when it has one. */
+export const toPreviousOrder = (
+    order: ApiPreviousOrder,
+    timeZone: string,
+    money: MoneyFormat,
+): PreviousOrder =>
+    ({
+        ...withApiTypes(order, PREVIOUS_ORDER_NUMBERS, PREVIOUS_ORDER_FLAGS),
+        order_date_time: parseApiDateTime(order.order_date_time, timeZone),
+        order_amount: new Money(order.order_amount, {
+            ...money,
+            currency: currencyFromApi(order.currency, money.currency ?? 'GBP'),
+        }),
+    }) as unknown as PreviousOrder;
+
+/** The result of adding an order; `money` should use the currency the order was added with */
+export const toAddOrderResponse = (
+    response: ApiAddOrderResponse,
+    timeZone: string,
+    money: MoneyFormat,
+): AddOrderResponse =>
+    ({
+        ...withApiTypes(response, ['id']),
+        order_detail: (response.order_detail ?? []).map((detail) => ({
+            ...withApiTypes(detail, ADDED_DETAIL_NUMBERS, ADDED_DETAIL_FLAGS),
+            event_date: parseApiDateTime(detail.event_date, timeZone),
+            ticket_price: new Money(detail.ticket_price, money),
+            ticket_vat: new Money(detail.ticket_vat, money),
+        })),
+        ticket: (response.ticket ?? []).map((ticket) => toOrderTicket(ticket, money)),
+    }) as unknown as AddOrderResponse;
+
+export const toPaymentStatusResponse = (
+    response: ApiPaymentStatusResponse,
+    money: MoneyFormat,
+): PaymentStatusResponse =>
+    ({
+        ...withApiTypes(response, ['id']),
+        ticket: (response.ticket ?? []).map((ticket) => toOrderTicket(ticket, money)),
+    }) as unknown as PaymentStatusResponse;
+
+export const toHandlingFeeResponse = (
+    response: ApiHandlingFeeResponse,
+    money: MoneyFormat,
+): HandlingFeeResponse =>
+    ({
+        ...response,
+        data: withApiTypes(response.data ?? {}, ['delivery_id', 'quantity']),
+        delivery: {
+            ...withApiTypes(response.delivery ?? {}, ['id', 'qty'], ['eticket_send']),
+            amount: new Money(response.delivery?.amount, money),
+            vat: new Money(response.delivery?.vat, money),
+            full_amount: new Money(response.delivery?.full_amount, money),
+        },
+    }) as unknown as HandlingFeeResponse;
+
+export const toOrderSummary = (
+    summary: ApiOrderSummary,
+    timeZone: string,
+    money: MoneyFormat,
+): OrderSummary =>
+    ({
+        ...withApiTypes(summary, ORDER_SUMMARY_NUMBERS),
+        order_date: parseApiDateTime(summary.order_date, timeZone),
+        order_amount: new Money(summary.order_amount, money),
+        detail: (summary.detail ?? []).map((detail) => ({
+            ...withApiTypes(detail, ORDER_SUMMARY_DETAIL_NUMBERS),
+            event_date: parseApiDateTime(detail.event_date, timeZone),
+            event_date_live: parseApiDateTime(detail.event_date_live, timeZone),
+        })),
+    }) as unknown as OrderSummary;
+
+/** Format the search's Date params as `Y-m-d`, as the API docs specify */
+export const toOrderSearchBody = (params: OrderSearchParams, timeZone: string) => {
+    const body: Record<string, unknown> = { ...params };
+
+    for (const key of ['start_date', 'end_date', 'updated_since'] as const) {
+        const value = params[key];
+        if (value) body[key] = formatDate(value, FT_DATE_FORMAT, timeZone);
+    }
+
+    return body;
+};
+
+/** Format `order_date_time` as `Y-m-d H:i` in the time zone, when one is given */
+export const toAddOrderBody = (
+    order: AddOrderRequest | UpdateOrderRequest,
+    timeZone: string,
+): Record<string, unknown> => {
+    const { order_date_time, ...rest } = order;
+
+    return order_date_time
+        ? { ...rest, order_date_time: formatDate(order_date_time, FT_DATETIME_FORMAT, timeZone) }
+        : rest;
 };
