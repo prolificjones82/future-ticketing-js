@@ -31,7 +31,23 @@ import type {
     UpdatedPasswordResponse,
     UpdatedResponse,
 } from '@prolificjones82/future-ticketing-js';
-import { Account, Events } from '@prolificjones82/future-ticketing-js';
+import type {
+    AddOrderRequest,
+    AddOrderResponse,
+    CartItem,
+    CartResponse,
+    CartUpdateItem,
+    HandlingFeeResponse,
+    OrderExpandType,
+    OrderResponse,
+    OrderSearchParams,
+    OrderSummary,
+    PaymentStatusRequest,
+    PaymentStatusResponse,
+    PreviousOrder,
+    UpdateOrderRequest,
+} from '@prolificjones82/future-ticketing-js';
+import { Account, Events, Order } from '@prolificjones82/future-ticketing-js';
 
 // The exported types match what the methods take and return
 declare const account: Account;
@@ -86,5 +102,57 @@ export const checks = async () => {
         { reset: true },
     ];
 
-    return [event, product, entryProduct, stile, added, updated, customer, fetched];
+    const orderApi = new Order();
+    const expandOrder: OrderExpandType = 'order_balance';
+    const orderSearch: OrderSearchParams = { email: 'a@b.test', expand: [expandOrder] };
+    const orders: PaginatedResponse<OrderResponse> = await orderApi.search.search(orderSearch);
+    const one: OrderResponse = await orderApi.search.byId(1);
+    const summaries: PaginatedResponse<OrderSummary> = await orderApi.search.summary({
+        order_id: 1,
+    });
+    const previous: PaginatedResponse<PreviousOrder> = await orderApi.renewals.previous('a@b.test');
+    const renewKey: string = await orderApi.renewals.renewKey('a@b.test');
+    const newOrder: AddOrderRequest = {
+        user_id: 0,
+        status_id: 1,
+        currency: 'EUR',
+        delivery_id: 1,
+        site_id: 1,
+        payment_method_id: 1,
+        user_order_detail: [{ event_id: 1, product_id: 2, product_price: 5, quantity: 1 }],
+    };
+    const addedOrder: AddOrderResponse = await orderApi.create.add(newOrder);
+    const orderUpdate: UpdateOrderRequest = { address1: 'x' };
+    const orderUpdated: UpdatedResponse = await orderApi.create.update(1, orderUpdate);
+    const cartItems: CartItem[] = [{ event_id: 1, product_id: 2, quantity: 1 }];
+    const cartUpdates: CartUpdateItem[] = [{ id: 1, event_id: 1, product_id: 2, quantity: 2 }];
+    const cart: CartResponse = await orderApi.create.addToCart('uuid', cartItems);
+    await orderApi.create.updateCart('uuid', cartUpdates);
+    const fee: HandlingFeeResponse = await orderApi.create.updateHandlingFee(1, {
+        delivery_id: 6,
+        quantity: 1,
+    });
+    const status: PaymentStatusRequest = { status_id: 4, paymentintent: '1' };
+    const paid: PaymentStatusResponse = await orderApi.create.updatePaymentStatus(1, status);
+
+    return [
+        event,
+        product,
+        entryProduct,
+        stile,
+        added,
+        updated,
+        customer,
+        fetched,
+        orders,
+        one,
+        summaries,
+        previous,
+        renewKey,
+        addedOrder,
+        orderUpdated,
+        cart,
+        fee,
+        paid,
+    ];
 };

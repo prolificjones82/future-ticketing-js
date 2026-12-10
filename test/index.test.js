@@ -7,6 +7,10 @@ import {
     Events,
     FutureTicketingError,
     Money,
+    Order,
+    OrderCreating,
+    OrderRenewals,
+    OrderSearch,
     PrivateClient,
 } from '@prolificjones82/future-ticketing-js';
 
@@ -21,6 +25,10 @@ test('the package entry point exports the public classes', () => {
         Events,
         FutureTicketingError,
         Money,
+        Order,
+        OrderCreating,
+        OrderRenewals,
+        OrderSearch,
         PrivateClient,
     ]) {
         assert.equal(typeof exported, 'function');

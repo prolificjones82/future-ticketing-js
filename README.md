@@ -22,20 +22,20 @@ npm install @prolificjones82/future-ticketing-js
 Settings can be passed to any client's constructor, or read from environment variables. A
 value passed to the constructor takes precedence over its environment variable.
 
-| Option       | Environment variable           | Needed by                                                   |
-| ------------ | ------------------------------ | ----------------------------------------------------------- |
-| `baseUrl`    | `FUTURE_TICKETING_BASE_URL`    | All clients                                                 |
-| `version`    | `FUTURE_TICKETING_VERSION`     | All clients (e.g. `v1`)                                     |
-| `apiKey`     | `FUTURE_TICKETING_API_KEY`     | `Account`, `Events`                                         |
-| `privateKey` | `FUTURE_TICKETING_PRIVATE_KEY` | `Account`, `Events`                                         |
-| `clientUUID` | `FUTURE_TICKETING_CLIENT_UUID` | `AccountPublic` (unless sent per request)                   |
-| `headers`    | —                              | Optional extra headers for every request                    |
-| `tokenStore` | —                              | Optional; see [Token caching](#token-caching)               |
-| `timeZone`   | `FUTURE_TICKETING_TIMEZONE`    | `Events`; see [Dates and time zones](#dates-and-time-zones) |
-| `currency`   | `FUTURE_TICKETING_CURRENCY`    | Optional; see [Money](#money) (default `GBP`)               |
-| `locale`     | `FUTURE_TICKETING_LOCALE`      | Optional; see [Money](#money) (default `en-GB`)             |
-| `timeout`    | `FUTURE_TICKETING_TIMEOUT`     | Optional; see [Timeouts](#timeouts-and-cancelling) (ms)     |
-| `signal`     | —                              | Optional; see [Timeouts](#timeouts-and-cancelling)          |
+| Option       | Environment variable           | Needed by                                               |
+| ------------ | ------------------------------ | ------------------------------------------------------- |
+| `baseUrl`    | `FUTURE_TICKETING_BASE_URL`    | All clients                                             |
+| `version`    | `FUTURE_TICKETING_VERSION`     | All clients (e.g. `v1`)                                 |
+| `apiKey`     | `FUTURE_TICKETING_API_KEY`     | `Account`, `Events`, `Order`                            |
+| `privateKey` | `FUTURE_TICKETING_PRIVATE_KEY` | `Account`, `Events`, `Order`                            |
+| `clientUUID` | `FUTURE_TICKETING_CLIENT_UUID` | `AccountPublic` (unless sent per request)               |
+| `headers`    | —                              | Optional extra headers for every request                |
+| `tokenStore` | —                              | Optional; see [Token caching](#token-caching)           |
+| `timeZone`   | `FUTURE_TICKETING_TIMEZONE`    | `Events`, `Order`; see [Dates](#dates-and-time-zones)   |
+| `currency`   | `FUTURE_TICKETING_CURRENCY`    | Optional; see [Money](#money) (default `GBP`)           |
+| `locale`     | `FUTURE_TICKETING_LOCALE`      | Optional; see [Money](#money) (default `en-GB`)         |
+| `timeout`    | `FUTURE_TICKETING_TIMEOUT`     | Optional; see [Timeouts](#timeouts-and-cancelling) (ms) |
+| `signal`     | —                              | Optional; see [Timeouts](#timeouts-and-cancelling)      |
 
 Environment variables are read from `process.env`. On runtimes where that isn't populated
 (such as Cloudflare Workers without `nodejs_compat`), pass the values to the constructor.
@@ -290,7 +290,8 @@ import type { EventResponse, EventSearchParams } from '@prolificjones82/future-t
 
 These include `EventSearchParams`, `EventResponse`, `SingleEventResponse`, `PaginatedResponse`,
 `CustomerAddress`, `AddressRequest`, `UpdateCustomerRequest`, the other account request and
-response types, `OrderDirection` and `OrderEvent`.
+response types, the order types (`AddOrderRequest`, `OrderSearchParams`, `OrderResponse`,
+`PreviousOrder`, …), `OrderDirection` and `OrderEvent`.
 
 ### `AccountPublic` (no access token needed)
 
@@ -337,12 +338,85 @@ API's time zone (see below): `start_date`, `end_date` and `close_sales_date` are
 and time (`2026-10-20 19:00`), `schedule_generate_date` and `updated_since` as a date
 (`2026-10-20`).
 
+### Orders
+
+`Order` groups the order endpoints as the API docs do. Each group shares the same config and
+access token, and can also be created on its own (`new OrderSearch(config)`, etc.):
+
+```ts
+import { Order } from '@prolificjones82/future-ticketing-js';
+
+const order = new Order(); // or new Order(config)
+
+const found = await order.search.byId(123);
+const { data } = await order.search.search({ email: 'customer@example.com', valid_order: 1 });
+const added = await order.create.add({
+    user_id: 0,
+    status_id: 1,
+    currency: 'EUR',
+    delivery_id: 1,
+    site_id: 1,
+    payment_method_id: 1,
+    user_order_detail: [{ event_id: 12, product_id: 34, product_price: 20, quantity: 2 }],
+});
+await order.create.updatePaymentStatus(added.id, { status_id: 4, payment_method_id: 1 });
+const key = await order.renewals.renewKey('customer@example.com');
+```
+
+`order.search` (`OrderSearch`):
+
+| Method                                                      | Endpoint                                                  |
+| ----------------------------------------------------------- | --------------------------------------------------------- |
+| `search(params?, page = 1, limit = 20, order = 'id', dir?)` | `POST /private/order/search/{page}/{limit}/{order}/{dir}` |
+| `byId(orderId)` → one `OrderResponse`                       | `GET /private/order/search/id/{orderId}`                  |
+| `byEmail(email)`                                            | `GET /private/order/search/email/{email}`                 |
+| `byEvent(eventId)` / `byProduct(productId)`                 | `GET /private/order/search/event\|product/{id}`           |
+| `byDate(start, end)`                                        | `GET /private/order/search/date/{Y-m-d}/{Y-m-d}`          |
+| `summary(params)`                                           | `POST /private/order/search/summary`                      |
+
+`order.create` (`OrderCreating`):
+
+| Method                                      | Endpoint                                            |
+| ------------------------------------------- | --------------------------------------------------- |
+| `add(order)`                                | `POST /private/order/add`                           |
+| `update(orderId, data)` → `{ updated, id }` | `POST /private/order/update/{orderId}`              |
+| `addToCart(orderUuid, items)`               | `POST /private/order/cart/{orderUuid}`              |
+| `updateCart(orderUuid, items)`              | `PATCH /private/order/cart/{orderUuid}`             |
+| `removeFromCart(orderUuid, orderDetailId)`  | `DELETE /private/order/cart/{orderUuid}`            |
+| `updateHandlingFee(orderId, data)`          | `POST /private/order/updatehandling/{orderId}`      |
+| `updatePaymentStatus(orderId, data)`        | `POST /private/order/updatepaymentstatus/{orderId}` |
+
+`order.renewals` (`OrderRenewals`), for the embed code's renewals:
+
+| Method                                                                | Endpoint                                                     |
+| --------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `previous(email, page = 1, limit = 20, order = 'id')`                 | `GET /private/order/previous/{email}/{page}/{limit}/{order}` |
+| `previousByEvent(email, eventId, page = 1, limit = 20, order = 'id')` | `GET /private/order/previousevent/{email}/{eventId}/…`       |
+| `renewKey(email)` → `string`                                          | `GET /private/order/renew/{email}`                           |
+| `renewKeyByEvent(email, eventId, forceCheckout = false)` → `string`   | `GET /private/order/renewevent/{email}/{eventId}[/1]`        |
+
+- Order methods need `timeZone`, like `Events`. `Date` values are sent in it: search dates
+  (`start_date`, `end_date`, `updated_since`, `byDate`) as `Y-m-d`, and `order_date_time` when
+  adding or updating as `Y-m-d H:i`.
+- `add`, `update` and `updatePaymentStatus` wrap the data as `{ order: [ … ] }`, and the cart
+  methods as `{ order: { user_order_detail: [ … ] } }`, for you. They return the single result.
+- Responses are converted like events: amounts become `Money`, dates become `Date | null`, and
+  numbers and flags sent as strings become numbers and booleans. Barcodes and payment references
+  stay strings, and payment intent amounts (`PaymentIntentAmount`) stay in minor units.
+- `Money` uses the configured currency, except for previous orders, which carry their own
+  `currency` (`STG` is read as `GBP`), and `add`, which uses the order's `currency`.
+- For a Stripe payment intent, FT Instalments or Event Category Subscriptions, call
+  `updatePaymentStatus` with `paymentintent: '1'`.
+- The cart methods return the API's response as it is: a list of the changes made, then the
+  order (`id`, `order_uuid`, `order_token`).
+
 ### IDs and other URL values
 
-IDs (`customerId`, `accountId`, `addressId`, `eventId`), `page` and `limit` must be
-non-negative integers, as a number or a numeric string such as `'123'`. Other values in the URL
-(`order`) are URL-encoded and can't be empty, `.` or `..`. Anything else throws before a request
-is sent, so input taken from a URL or form can't change which endpoint is called.
+IDs (`customerId`, `accountId`, `addressId`, `eventId`, `orderId`, `productId`), `page` and `limit`
+must be non-negative integers, as a number or a numeric string such as `'123'`. Other values in the
+URL (`order`, `dir`, email addresses and order UUIDs) are URL-encoded and can't be empty, `.` or
+`..`. Anything else throws before a request is sent, so input taken from a URL or form can't change
+which endpoint is called.
 
 ### Responses
 
@@ -389,7 +463,7 @@ The SDK then reads response date-times as local time in that zone, and formats `
 searches in it too. The results are the same wherever your code runs, including on Cloudflare
 Workers, which always run in UTC.
 
-- `Events` methods throw before sending any request if the zone is missing or isn't a
+- `Events` and `Order` methods throw before sending any request if the zone is missing or isn't a
   recognised IANA name. Clients that don't deal with dates, such as `AccountPublic`, don't need
   it.
 - Event date fields (`datetime`, `open_sales_datetime`, `close_sales_datetime`,
@@ -422,8 +496,9 @@ try {
 ```
 
 A request that reaches the [`timeout`](#timeouts-and-cancelling) throws a `FutureTicketingError`
-with `status` `0` and no `body`. The SDK doesn't retry failed requests, including `429`s. Errors from the access token request
-have the API key and private key removed from the message, and carry no `body`.
+with `status` `0` and no `body`. The SDK doesn't retry failed requests, including `429`s. Errors
+from the access token request have the API key and private key removed from the message, and carry
+no `body`.
 
 Methods throw a plain `Error` before sending a request when a required setting is missing from
 both the config and the environment, or when an ID, page number, limit or other URL value is

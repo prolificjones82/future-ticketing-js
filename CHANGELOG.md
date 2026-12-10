@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Orders: `Order` groups `OrderSearch` (`order.search`: `search`, `byId`, `byEmail`, `byEvent`,
+  `byProduct`, `byDate`, `summary`), `OrderCreating` (`order.create`: `add`, `update`, the cart
+  methods, `updateHandlingFee`, `updatePaymentStatus`) and `OrderRenewals` (`order.renewals`:
+  `previous`, `previousByEvent`, `renewKey`, `renewKeyByEvent`). Each can also be used on its
+  own. Responses are converted like events (`Money`, `Date | null`, numbers and flags), and
+  previous orders use their own currency (`STG` read as `GBP`). Order methods need `timeZone`.
+- `currencyFromApi()`, which reads a currency code the API sends, mapping `STG` to `GBP`.
+- `PrivateClient.makeRawRequest()` (protected), for responses that have a `data` key next to
+  other fields.
 - `npm run release` also creates a GitHub release for the new tag, with the version's
   changelog section as its notes, marked as a pre-release for prerelease versions. It needs the
   GitHub CLI (`gh`) to be logged in, and checks that before running anything.
