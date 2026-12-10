@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changelog section as its notes, marked as a pre-release for prerelease versions. It needs the
   GitHub CLI (`gh`) to be logged in, and checks that before running anything.
 
+### Fixed
+
+- HTTP methods are sent in upper case. Methods were lowercased, and `fetch` only upper-cases some
+  methods itself (not `PATCH`), so a `PATCH` request would have been sent as `patch`, which
+  servers can reject.
+
 ## [1.0.0-alpha.3] - 2026-12-10
 
 ### Added

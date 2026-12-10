@@ -60,7 +60,7 @@ test('search posts the params to the paged search path and converts the orders',
         });
 
         assert.equal(calls[0].url, `${BASE}private/order/search/1/20/id`);
-        assert.equal(calls[0].method, 'post');
+        assert.equal(calls[0].method, 'POST');
         assert.deepEqual(JSON.parse(calls[0].body), {
             email: 'joe@example.test',
             start_date: '2026-10-02',
@@ -91,7 +91,7 @@ test('byId returns the single order', async () => {
     await withFetch(page([apiOrder]), async (calls) => {
         const order = await createSearch().byId(1);
         assert.equal(calls[0].url, `${BASE}private/order/search/id/1`);
-        assert.equal(calls[0].method, 'get');
+        assert.equal(calls[0].method, 'GET');
         assert.equal(calls[0].body, undefined);
         assert.equal(order.id, 1);
         assert.equal(order.order_amount.format(), '£55.50');
@@ -124,7 +124,7 @@ test('byEmail, byEvent, byProduct and byDate call their search paths', async () 
         await withFetch(page([apiOrder]), async (calls) => {
             const result = await call();
             assert.equal(calls[0].url, `${BASE}private/order/search/${path}`);
-            assert.equal(calls[0].method, 'get');
+            assert.equal(calls[0].method, 'GET');
             assert.equal(result.total, 1);
             assert.equal(result.data[0].order_amount.format(), '£55.50');
         });
@@ -145,7 +145,7 @@ test('summary posts the params and converts the summaries', async () => {
         async (calls) => {
             const result = await createSearch().summary({ order_id: 12345, all_orders: 1 });
             assert.equal(calls[0].url, `${BASE}private/order/search/summary`);
-            assert.equal(calls[0].method, 'post');
+            assert.equal(calls[0].method, 'POST');
             assert.deepEqual(JSON.parse(calls[0].body), { order_id: 12345, all_orders: 1 });
             assert.equal(result.data[0].id, 12345);
             assert.equal(result.data[0].order_amount.format(), '£24.60');

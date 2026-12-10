@@ -50,14 +50,15 @@ export abstract class PrivateClient extends Client implements AuthInterface {
         req?: FutureTicketingRequest | null,
         headers?: HeadersInit,
     ): Promise<T> {
-        method = method.toLowerCase();
+        // fetch only upper-cases some methods itself (not e.g. PATCH), and methods are case-sensitive
+        method = method.toUpperCase();
         const requestHeaders = this.mergeHeaders(this.getHeaders(), headers ?? {});
         const params: RequestInit = {
             method,
             headers: requestHeaders,
         };
 
-        if (method !== 'get' && req) params.body = JSON.stringify(req);
+        if (method !== 'GET' && req) params.body = JSON.stringify(req);
 
         const response = normalisePagination(await this.fetchResponse(url, params)) as {
             data?: unknown;

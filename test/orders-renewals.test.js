@@ -46,7 +46,7 @@ test('previous lists previous orders for an email, in their own currency', async
         const result = await createRenewals().previous('test@email.com');
 
         assert.equal(calls[0].url, `${BASE}previous/test%40email.com/1/20/id`);
-        assert.equal(calls[0].method, 'get');
+        assert.equal(calls[0].method, 'GET');
         assert.equal(result.total, 1);
         const [order] = result.data;
         assert.equal(order.id, 54);
@@ -79,7 +79,7 @@ test('renewKey returns the embed code key', async () => {
             '0asd3as7-bf21-34as-r434-2asd34rasd',
         );
         assert.equal(calls[0].url, `${BASE}renew/test%40email.com`);
-        assert.equal(calls[0].method, 'get');
+        assert.equal(calls[0].method, 'GET');
     });
 });
 
