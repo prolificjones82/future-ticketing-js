@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The access token is requested from `{baseUrl}/oauth/token/...` as documented, instead of
+  `{baseUrl}/{version}/oauth/token/...`.
 - **Breaking:** `Account` methods now match the Future Ticketing API docs:
     - `addCustomerAddress` sends `POST` (was `PUT`), and `updateCustomerAddress` wraps the
       address as `{ accountaddress: [address] }`.

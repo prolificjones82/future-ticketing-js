@@ -255,9 +255,9 @@ interface TokenStore {
 `PrivateClient.clearTokenCache()` empties the default in-memory cache, for example in tests.
 
 The Future Ticketing API only accepts the API key and private key in the token request's URL
-(`/oauth/token/{apiKey}/{privateKey}`). The SDK URL-encodes them and removes them from the
-message of any error the token request throws, but don't log outgoing request URLs in your app
-(for example in a `fetch` wrapper or a logging proxy).
+(`{baseUrl}/oauth/token/{apiKey}/{privateKey}`, without the API version). The SDK URL-encodes them
+and removes them from the message of any error the token request throws, but don't log outgoing
+request URLs in your app (for example in a `fetch` wrapper or a logging proxy).
 
 ## API
 

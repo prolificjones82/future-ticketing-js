@@ -11,7 +11,7 @@ process.env.FUTURE_TICKETING_PRIVATE_KEY = 'private-key';
 process.env.FUTURE_TICKETING_CLIENT_UUID = 'client-uuid';
 
 const TOKEN_KEY = 'ftToken:https://external.futureticketing.ie:api-key';
-const TOKEN_PATH = '/v1/oauth/token/api-key/private-key';
+const TOKEN_PATH = '/oauth/token/api-key/private-key';
 const PASSWORD_PATH = '/v1/private/account/customer/changepass';
 const passwordRequest = {
     account_uuid: 'account-uuid',
@@ -174,7 +174,7 @@ test('clearTokenCache forces a new token to be requested', async () => {
 
 test('the in-memory cache is kept separately for each API key', async () => {
     await withFetch(
-        ({ path }) => json({ token: `token-for-${path.split('/')[4]}`, expire: futureExpiry() }),
+        ({ path }) => json({ token: `token-for-${path.split('/')[3]}`, expire: futureExpiry() }),
         async (calls) => {
             assert.equal(await new Account().getAccessToken(), 'token-for-api-key');
             assert.equal(
@@ -212,7 +212,7 @@ test('config passed to the constructor is used without any environment variables
     try {
         await withFetch(
             ({ path }) =>
-                path === '/v2/oauth/token/cfg-api/cfg-private'
+                path === '/oauth/token/cfg-api/cfg-private'
                     ? json({ token: 'cfg-token', expire: futureExpiry() })
                     : json({ data: { reset: true } }),
             async (calls) => {
@@ -225,6 +225,8 @@ test('config passed to the constructor is used without any environment variables
                 };
 
                 await new Account(config).changePassword(passwordRequest);
+                assert.equal(calls[0].path, '/oauth/token/cfg-api/cfg-private');
+                assert.equal(calls.at(-1).path, '/v2/private/account/customer/changepass');
                 assert.equal(
                     new Headers(calls.at(-1).options.headers).get('Authorization'),
                     'Bearer cfg-token',
@@ -329,14 +331,14 @@ test('private client applies the same error handling', async () => {
 test('API and private keys are encoded in the token path', async () => {
     await withFetch(
         (call) =>
-            call.path.startsWith('/v1/oauth/token/')
+            call.path.startsWith('/oauth/token/')
                 ? json({ data: { token: 'new-token', expire: futureExpiry() } })
                 : json({ data: { reset: true } }),
         async (calls) => {
             await new Account({ apiKey: 'key/a', privateKey: 'secret?b#c' }).changePassword(
                 passwordRequest,
             );
-            assert.equal(calls[0].path, '/v1/oauth/token/key%2Fa/secret%3Fb%23c');
+            assert.equal(calls[0].path, '/oauth/token/key%2Fa/secret%3Fb%23c');
         },
     );
 });

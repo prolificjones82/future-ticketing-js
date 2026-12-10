@@ -31,6 +31,24 @@ export abstract class PrivateClient extends Client implements AuthInterface {
         req?: FutureTicketingRequest | null,
         headers?: HeadersInit,
     ): Promise<T> {
+        const requestPath = path.startsWith('/') ? path.slice(1) : path;
+        return this.send<T>(
+            method,
+            `${this.getBaseUrl()}/${this.getVersion()}/${requestPath}`,
+            req,
+            headers,
+        );
+    }
+
+    /**
+     * Send a request to a full URL, parse it and unwrap `data` (see makeRequest)
+     */
+    private async send<T>(
+        method: string,
+        url: string,
+        req?: FutureTicketingRequest | null,
+        headers?: HeadersInit,
+    ): Promise<T> {
         method = method.toLowerCase();
         const requestHeaders = this.mergeHeaders(this.getHeaders(), headers ?? {});
         const params: RequestInit = {
@@ -40,11 +58,7 @@ export abstract class PrivateClient extends Client implements AuthInterface {
 
         if (method !== 'get' && req) params.body = JSON.stringify(req);
 
-        const requestPath = path.startsWith('/') ? path.slice(1) : path;
-        const request = await fetch(
-            `${this.getBaseUrl()}/${this.getVersion()}/${requestPath}`,
-            params,
-        );
+        const request = await fetch(url, params);
         const response = normalisePagination(await this.parseResponse(request)) as {
             data?: unknown;
         } | null;
@@ -95,9 +109,10 @@ export abstract class PrivateClient extends Client implements AuthInterface {
         const privateKey = this.getPrivateKey();
 
         try {
-            return await this.makeRequest<TokenResponse>(
+            // The token endpoint isn't versioned: /oauth/token/..., not /v1/oauth/token/...
+            return await this.send<TokenResponse>(
                 'GET',
-                `/oauth/token/${pathSegment(apiKey, 'apiKey')}/${pathSegment(privateKey, 'privateKey')}`,
+                `${this.getBaseUrl()}/oauth/token/${pathSegment(apiKey, 'apiKey')}/${pathSegment(privateKey, 'privateKey')}`,
             );
         } catch (error) {
             let message = error instanceof Error ? error.message : String(error);

@@ -44,13 +44,10 @@ check each fix against the live API before relying on it.
 
 ### Auth and errors
 
-- [ ] The token endpoint is documented as `/oauth/token/{apikey}/{privatekey}`, with no `/v1/`.
-      The SDK calls `/v1/oauth/token/...`. Check which paths the API accepts.
-- [ ] The token response is documented as `{ token }` only, with no `expire`. (The
-      `2023-02-12T15:19:21+00:00` example is from customer login.) Without `expire`,
-      `expiresAt` is `NaN`, so a new token is requested on every call. The docs say tokens
-      "auto expire after 45 minutes of non usage". If `expire` is missing, fall back to the
-      JWT's `exp` claim, or a fixed lifetime safely under 45 minutes.
+- [x] The token is requested from the documented `/oauth/token/{apikey}/{privatekey}`, without
+      the API version.
+- [x] The token response's `expire` isn't documented, but the live API does send it, so no
+      fallback is needed.
 - [ ] Errors use HTTP statuses 400, 401, 402 ("valid but failed"), 404, 429 and 5xx. Error
       bodies vary: `message`, `error`, `code` or `not_added`. `ok: false` isn't documented,
       though checking for it does no harm. Throw a `FutureTicketingError` that carries `status`
