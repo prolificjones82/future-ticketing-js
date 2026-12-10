@@ -35,8 +35,8 @@
 
 ## Bugs and rough edges
 
-- [ ] `Client.makeRequest` (used by `AccountPublic`) sends a body on GET requests if one is
-      passed, which makes `fetch` throw. `PrivateClient` already guards against this.
+- [x] `Client.makeRequest` (used by `AccountPublic`) no longer sends a body on GET requests
+      (any method case), which made `fetch` throw.
 - [ ] `AccountPublic` methods mutate the caller's request object by adding `client_uuid`. Copy it
       instead.
 - [ ] `OrderEvent` is `keyof EventSearchParams`, so `listEvents` can be ordered by filter names

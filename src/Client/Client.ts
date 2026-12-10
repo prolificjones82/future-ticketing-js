@@ -151,7 +151,7 @@ export abstract class Client implements ConnectionInterface {
             headers: requestHeaders,
         };
 
-        if (method !== 'get' && req) params.body = JSON.stringify(req);
+        if (method.toLowerCase() !== 'get' && req) params.body = JSON.stringify(req);
 
         const requestPath = path.startsWith('/') ? path.slice(1) : path;
         const request = await fetch(`${this.baseUrl}/${this.version}/${requestPath}`, params);

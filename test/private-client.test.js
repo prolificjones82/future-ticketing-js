@@ -324,3 +324,18 @@ test('token request errors never include the API or private key', async () => {
         },
     );
 });
+
+test('public GET requests are sent without a body, whatever the method case', async () => {
+    await withFetch(
+        () => json({ ok: true }),
+        async (calls) => {
+            const client = new AccountPublic();
+            await client.makeRequest('get', '/public/example', { a: 1 });
+            await client.makeRequest('GET', '/public/example', { a: 1 });
+            assert.deepEqual(
+                calls.map((call) => call.options.body),
+                [undefined, undefined],
+            );
+        },
+    );
+});
